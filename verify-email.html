@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Email Verification - CampDalisan</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: linear-gradient(135deg, #CD7F32 0%, #E8A87C 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      padding: 40px;
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+    }
+    .icon { font-size: 64px; margin-bottom: 20px; }
+    h1 { font-size: 24px; color: #1a1a1a; margin-bottom: 12px; }
+    p { color: #666; font-size: 14px; margin-bottom: 24px; line-height: 1.6; }
+    .btn {
+      display: inline-block;
+      padding: 12px 24px;
+      background: #CD7F32;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      text-decoration: none;
+      font-size: 14px;
+    }
+    .btn:hover { background: #b8703a; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon" id="statusIcon"></div>
+    <h1 id="statusTitle"></h1>
+    <p id="statusMessage"></p>
+    <a href="/user/login" class="btn" id="actionButton">Sign in</a>
+  </div>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get('status') || 'error';
+    const icon = document.getElementById('statusIcon');
+    const title = document.getElementById('statusTitle');
+    const message = document.getElementById('statusMessage');
+    const actionButton = document.getElementById('actionButton');
+
+    if (status === 'success') {
+      icon.textContent = '✅';
+      title.textContent = 'Email Verified!';
+      message.textContent = 'Your email has been successfully verified. You can now log in.';
+    } else if (status === 'invalid') {
+      icon.textContent = '❌';
+      title.textContent = 'Invalid or Expired Link';
+      message.textContent = 'This verification link is invalid or expired. Use the resend option on the sign-in page.';
+    } else {
+      icon.textContent = '⚠️';
+      title.textContent = 'Verification Error';
+      message.textContent = 'Something went wrong. Please try again later.';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#2D4A22">
+  <meta name="description" content="CampDalisan Shop - Premium camping gear and merchandise">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CampDalisan Shop">
+
+  <title>Shopping Cart — CampDalisan</title>
+
+  <link rel="icon" type="image/png" href="/img/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/img/icons/icon-192.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap"
+    rel="stylesheet">
+
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+
+<body>
+
+  <!-- ─── App Header ─────────────────────────── -->
+  <header class="app-header" role="banner">
+    <div class="app-header__logo" onclick="window.location.href='/'" style="cursor:pointer">
+      <div class="app-header__logo-mark" aria-hidden="true"></div>
+      <span class="app-header__name">CampDalisan</span>
+    </div>
+
+    <nav class="app-header__actions" aria-label="Header actions">
+      <button class="header-btn" id="headerCartBtn" aria-label="Shopping cart" onclick="openCart()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="9" cy="21" r="1"/>
+          <circle cx="20" cy="21" r="1"/>
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+        </svg>
+        <span class="header-btn__badge" id="headerCartBadge">0</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- ─── Main Content ───────────────────────── -->
+  <main class="main-content" role="main" style="padding-top: calc(var(--safe-top) + 64px)">
+    
+    <div class="cart-page">
+      <div class="cart-page__header">
+        <button class="cart-page__back" onclick="window.location.href='/shop.html'">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+          Back to Shop
+        </button>
+        <h1 class="cart-page__title">Your Shopping Cart</h1>
+        <p class="cart-page__subtitle">Review your items before checkout</p>
+      </div>
+
+      <div class="cart-page__content">
+        <div class="cart-page__items" id="cartPageItems">
+          <div class="cart-page__empty" id="cartPageEmpty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="9" cy="21" r="1"/>
+              <circle cx="20" cy="21" r="1"/>
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+            </svg>
+            <h2>Your cart is empty</h2>
+            <p>Looks like you haven't added any items yet.</p>
+            <button class="btn btn-primary btn-lg" onclick="window.location.href='/'">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="15 18 9 12 15 6"/>
+              </svg>
+              Browse Products
+            </button>
+          </div>
+        </div>
+
+        <div class="cart-page__summary" id="cartPageSummary">
+          <div class="cart-summary__card">
+            <h3 class="cart-summary__title">Order Summary</h3>
+            
+            <div class="cart-summary__details">
+              <div class="cart-summary__row">
+                <span>Subtotal (<span id="cartPageItemCount">0</span> items)</span>
+                <span id="cartPageSubtotal">₱0</span>
+              </div>
+              <div class="cart-summary__row">
+                <span>Shipping</span>
+                <span class="cart-summary__shipping">Calculated at checkout</span>
+              </div>
+              <div class="cart-summary__row cart-summary__row--total">
+                <span>Total</span>
+                <span class="cart-summary__total" id="cartPageTotal">₱0</span>
+              </div>
+            </div>
+
+            <button class="btn btn-primary btn-full btn-lg" id="cartPageCheckout" onclick="checkout()">
+              Proceed to Checkout
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="5" y1="12" x2="19" y2="12"/>
+                <polyline points="12 5 19 12 12 19"/>
+              </svg>
+            </button>
+
+            <button class="btn btn-ghost btn-full" onclick="clearCart()" id="clearCartBtn">
+              Clear Cart
+            </button>
+
+            <div class="cart-summary__features">
+              <div class="cart-feature">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="1" y="3" width="15" height="13"/>
+                  <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
+                  <circle cx="5.5" cy="18.5" r="2.5"/>
+                  <circle cx="18.5" cy="18.5" r="2.5"/>
+                </svg>
+                <span>Free shipping on orders ₱2000+</span>
+              </div>
+              <div class="cart-feature">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+                <span>Secure checkout</span>
+              </div>
+              <div class="cart-feature">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="23 4 23 10 17 10"/>
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                </svg>
+                <span>Easy returns</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="cart-summary__products" id="cartPageProducts">
+            <h4>Featured Products</h4>
+            <div class="cart-summary__product-list">
+              <div class="cart-summary__product">
+                <img src="/img/shop/hoodie.jpg" alt="CampDalisan Hoodie" onerror="this.style.display='none'">
+                <div>
+                  <span class="cart-summary__product-name">CampDalisan Hoodie</span>
+                  <span class="cart-summary__product-price">₱1,200</span>
+                </div>
+              </div>
+              <div class="cart-summary__product">
+                <img src="/img/shop/tent.jpg" alt="Camping Tent" onerror="this.style.display='none'">
+                <div>
+                  <span class="cart-summary__product-name">2-Person Tent</span>
+                  <span class="cart-summary__product-price">₱2,500</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ─── Toast Container ────────────────────── -->
+  <div class="toast-container" id="toastContainer" role="status" aria-live="polite"></div>
+
+  <!-- ─── Scripts ────────────────────────────── -->
+  <script src="/js/cart.js" defer></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      try { await catalogReady; } catch (error) { console.error(error); }
+      renderCartPage();
+      updateCartUI();
+    });
+
+    function renderCartPage() {
+      const container = document.getElementById('cartPageItems');
+      const empty = document.getElementById('cartPageEmpty');
+      const summary = document.getElementById('cartPageSummary');
+      
+      if (!container) return;
+      
+      if (cart.length === 0) {
+        if (empty) empty.style.display = 'flex';
+        if (summary) summary.style.display = 'none';
+        return;
+      }
+
+      if (empty) empty.style.display = 'none';
+      if (summary) summary.style.display = 'block';
+
+      container.innerHTML = cart.map(item => `
+        <article class="cart-page__item">
+          <img class="cart-page__item-img" src="${item.image || '/img/icons/campdalisanlogo.png'}" alt="${item.name}" onerror="this.src='/img/icons/campdalisanlogo.png'">
+          <div class="cart-page__item-details">
+            <h3 class="cart-page__item-name">${item.name}</h3>
+            <p class="cart-page__item-price">₱${(item.price || 0).toLocaleString()}</p>
+          </div>
+          <div class="cart-page__item-qty">
+            <button onclick="updatePageQuantity(${item.productId}, ${item.qty - 1})" ${item.qty <= 1 ? 'disabled' : ''}>−</button>
+            <span>${item.qty}</span>
+            <button onclick="updatePageQuantity(${item.productId}, ${item.qty + 1})">+</button>
+          </div>
+          <div class="cart-page__item-total">₱${((item.price || 0) * item.qty).toLocaleString()}</div>
+          <button class="cart-page__item-remove" onclick="removeFromCart(${item.productId})" aria-label="Remove ${item.name}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </article>
+      `).join('');
+
+      updateCartPageSummary();
+    }
+
+    function updatePageQuantity(productId, qty) {
+      const item = cart.find(i => i.productId === productId);
+      if (item) {
+        if (qty <= 0) {
+          removeFromCart(productId);
+        } else {
+          item.qty = qty;
+          saveCart();
+        }
+      }
+    }
+
+    function updateCartPageSummary() {
+      const count = getCartItemCount();
+      const total = getCartTotal();
+      
+      const itemCountEl = document.getElementById('cartPageItemCount');
+      const subtotalEl = document.getElementById('cartPageSubtotal');
+      const totalEl = document.getElementById('cartPageTotal');
+      const checkoutBtn = document.getElementById('cartPageCheckout');
+      
+      if (itemCountEl) itemCountEl.textContent = count;
+      if (subtotalEl) subtotalEl.textContent = `₱${total.toLocaleString()}`;
+      if (totalEl) totalEl.textContent = `₱${total.toLocaleString()}`;
+      if (checkoutBtn) checkoutBtn.disabled = count === 0;
+    }
+
+    function clearCart() {
+      if (cart.length === 0) {
+        showToast('Your cart is already empty!', 'info');
+        return;
+      }
+      
+      if (!confirm('Are you sure you want to clear your cart?')) return;
+      
+      cart = [];
+      localStorage.setItem('campdalisan_cart', JSON.stringify(cart));
+      updateCartUI();
+      renderCartPage();
+      showToast('Cart cleared successfully', 'success');
+    }
+
+    function checkout() {
+      if (cart.length === 0) {
+        showToast('Your cart is empty!', 'error');
+        return;
+      }
+
+      const email = prompt('Enter your email for order confirmation:');
+      if (!email || !email.trim()) {
+        showToast('Email is required for checkout', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('cartPageCheckout');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Processing...';
+      }
+
+      fetch('/api/public/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: cart.map(item => ({
+            productId: item.productId,
+            name: item.name,
+            price: item.price,
+            qty: item.qty,
+            image: item.image
+          })),
+          email: email.trim()
+        })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          cart = [];
+          localStorage.setItem('campdalisan_cart', JSON.stringify(cart));
+          updateCartUI();
+          renderCartPage();
+          showToast('Order placed! Order ID: ' + data.order.id, 'success');
+          window.location.href = '/order-confirmation.html?order=' + encodeURIComponent(data.order.id) + '&token=' + encodeURIComponent(data.order.publicToken);
+        } else {
+          showToast(data.error || 'Checkout failed', 'error');
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Proceed to Checkout';
+          }
+        }
+      })
+      .catch(err => {
+        showToast('Checkout error: ' + err.message, 'error');
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Proceed to Checkout';
+        }
+      });
+    }
+
+    function openCart() {
+      window.location.href = '/cart.html';
+    }
+
+    window.updatePageQuantity = updatePageQuantity;
+  </script>
+</body>
+
+</html>

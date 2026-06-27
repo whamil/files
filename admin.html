@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#2D4A22">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Admin Dashboard — CampDalisan</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap"
+    rel="stylesheet">
+
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+
+<body class="admin-body">
+
+  <!-- ─── App Header ─────────────────────────── -->
+  <header class="app-header" role="banner">
+    <div class="app-header__logo">
+      <button class="header-btn" id="sidebarToggle" aria-label="Toggle sidebar" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      </button>
+      <div class="app-header__logo-mark" aria-hidden="true">CD</div>
+      <span class="app-header__name">CampDalisan<span
+          style="color:var(--stone);font-size:0.7rem;font-family:var(--font-body);font-weight:500;"> Admin</span></span>
+    </div>
+
+    <div class="app-header__actions">
+      <button class="header-btn" id="refreshBtn" aria-label="Refresh data">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polyline points="23 4 23 10 17 10" />
+          <polyline points="1 20 1 14 7 14" />
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+        </svg>
+      </button>
+      <a href="/index.html" class="header-btn" aria-label="View live site">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+          <polyline points="15 3 21 3 21 9" />
+          <line x1="10" y1="14" x2="21" y2="3" />
+        </svg>
+      </a>
+      <a href="/logout" class="header-btn" aria-label="Sign out">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+          <polyline points="16 17 21 12 16 7" />
+          <line x1="21" y1="12" x2="9" y2="12" />
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <!-- ─── Sidebar Overlay ────────────────────── -->
+  <div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
+
+  <!-- ─── Admin Layout ───────────────────────── -->
+  <div class="admin-layout">
+
+    <!-- Sidebar -->
+    <aside class="admin-sidebar" id="adminSidebar" role="navigation" aria-label="Admin navigation">
+      <div class="sidebar-logo">
+        <div class="sidebar-logo-mark" aria-hidden="true">⛺</div>
+        <div>
+          <div class="sidebar-logo-name">CampDalisan</div>
+          <div class="sidebar-logo-sub">Resort Management</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="sidebar-nav-section" aria-label="Main navigation section">Main</div>
+
+        <a href="#dashboard" class="sidebar-link active" aria-current="page" data-page="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" />
+            <rect x="14" y="3" width="7" height="7" />
+            <rect x="14" y="14" width="7" height="7" />
+            <rect x="3" y="14" width="7" height="7" />
+          </svg>
+          Dashboard
+        </a>
+
+        <a href="#bookings" class="sidebar-link" data-page="bookings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
+          </svg>
+          Bookings
+          <span class="sidebar-badge" id="sidebarTotalCount" aria-label="total bookings">0</span>
+        </a>
+
+        <a href="#calendar" class="sidebar-link" data-page="calendar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
+            <polyline points="10 15 12 17 16 13" />
+          </svg>
+          Calendar
+        </a>
+
+        <a href="#analytics" class="sidebar-link" data-page="analytics">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="12" y1="20" x2="12" y2="10" />
+            <line x1="18" y1="20" x2="18" y2="4" />
+            <line x1="6" y1="20" x2="6" y2="16" />
+          </svg>
+          Analytics
+        </a>
+
+        <a href="#shopping" class="sidebar-link" data-page="shopping">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="9" cy="21" r="1"/>
+            <circle cx="20" cy="21" r="1"/>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+          </svg>
+          Shopping
+          <span class="sidebar-badge" id="sidebarCartCount" aria-label="cart items">0</span>
+        </a>
+
+        <a href="#users" class="sidebar-link" data-page="users">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          Users
+        </a>
+
+        <div class="sidebar-nav-section" style="margin-top: var(--gap-md)" aria-label="Settings section">Settings</div>
+
+        <a href="#settings" class="sidebar-link" data-page="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          Settings
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="sidebar-user-avatar" aria-hidden="true">A</div>
+          <div>
+            <div class="sidebar-user-name">Admin</div>
+            <div class="sidebar-user-role">Resort Manager</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="admin-main" role="main" id="adminMain">
+
+      <!-- Dashboard Page -->
+      <div id="dashboardPage">
+        <div class="admin-page-header">
+          <div>
+            <h1 class="admin-page-title">Dashboard</h1>
+            <div class="admin-page-sub" id="dashboardDate" aria-live="polite"></div>
+          </div>
+          <button class="btn btn-primary btn-sm" id="exportBtn" aria-label="Export bookings data">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Export
+          </button>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid" role="list" aria-label="Booking statistics">
+          <div class="stat-card stat-card--total" role="listitem">
+            <div class="stat-icon stat-icon--total" aria-hidden="true">📋</div>
+            <div class="stat-num" id="statTotal" aria-live="polite">—</div>
+            <div class="stat-label">Total Bookings</div>
+            <div class="stat-change stat-change--up" aria-label="Trending up">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                aria-hidden="true">
+                <polyline points="18 15 12 9 6 15" />
+              </svg>
+              All time
+            </div>
+          </div>
+
+          <div class="stat-card stat-card--pending" role="listitem">
+            <div class="stat-icon stat-icon--pending" aria-hidden="true">⏳</div>
+            <div class="stat-num" id="statPending" aria-live="polite">—</div>
+            <div class="stat-label">Pending Review</div>
+            <div class="stat-change stat-change--up" aria-label="Needs attention">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+              Needs action
+            </div>
+          </div>
+
+          <div class="stat-card stat-card--confirmed" role="listitem">
+            <div class="stat-icon stat-icon--confirmed" aria-hidden="true">✅</div>
+            <div class="stat-num" id="statConfirmed" aria-live="polite">—</div>
+            <div class="stat-label">Confirmed</div>
+            <div class="stat-change stat-change--up" aria-label="Confirmed bookings">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                aria-hidden="true">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              Ready
+            </div>
+          </div>
+
+          <div class="stat-card stat-card--cancelled" role="listitem">
+            <div class="stat-icon stat-icon--cancelled" aria-hidden="true">❌</div>
+            <div class="stat-num" id="statCancelled" aria-live="polite">—</div>
+            <div class="stat-label">Cancelled</div>
+            <div class="stat-change stat-change--down" aria-label="Cancelled bookings">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                aria-hidden="true">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+              This month
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Bookings Page -->
+      <div id="bookingsPage" class="admin-page" style="display: none;">
+        <div class="admin-page-header">
+          <div>
+            <h1 class="admin-page-title">Bookings</h1>
+            <div class="admin-page-sub">Manage all reservations</div>
+          </div>
+          <button class="btn btn-primary btn-sm" id="newBookingBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            New Booking
+          </button>
+        </div>
+        <div class="filter-bar">
+          <div class="filter-bar__top">
+            <div class="search-input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input class="search-input" type="search" id="bookingsSearchInput" placeholder="Search bookings...">
+            </div>
+          </div>
+          <div class="filter-tabs" role="tablist">
+            <button class="filter-tab active" data-filter="all" role="tab">All <span class="filter-tab__count"
+                id="bookingsTabAll">0</span></button>
+            <button class="filter-tab" data-filter="pending" role="tab">Pending <span class="filter-tab__count"
+                id="bookingsTabPending">0</span></button>
+            <button class="filter-tab" data-filter="confirmed" role="tab">Confirmed <span class="filter-tab__count"
+                id="bookingsTabConfirmed">0</span></button>
+            <button class="filter-tab" data-filter="completed" role="tab">Completed <span class="filter-tab__count"
+                id="bookingsTabCompleted">0</span></button>
+            <button class="filter-tab" data-filter="cancelled" role="tab">Cancelled <span class="filter-tab__count"
+                id="bookingsTabCancelled">0</span></button>
+          </div>
+        </div>
+        <div id="allBookingsList" class="bookings-list"></div>
+      </div>
+
+      <!-- Calendar Page -->
+      <div id="calendarPage" class="admin-page" style="display: none;">
+        <div class="admin-page-header">
+          <div>
+            <h1 class="admin-page-title">Calendar</h1>
+            <div class="admin-page-sub">View bookings by date</div>
+          </div>
+          <div class="calendar-nav">
+            <button class="btn btn-ghost btn-sm" id="prevMonthBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+            </button>
+            <span class="calendar-month-label" id="calendarMonthLabel">April 2026</span>
+            <button class="btn btn-ghost btn-sm" id="nextMonthBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="calendar-grid">
+          <div class="calendar-weekdays">
+            <div>Sun</div>
+            <div>Mon</div>
+            <div>Tue</div>
+            <div>Wed</div>
+            <div>Thu</div>
+            <div>Fri</div>
+            <div>Sat</div>
+          </div>
+          <div class="calendar-days" id="calendarDays"></div>
+        </div>
+      </div>
+
+      <!-- Analytics Page -->
+      <div id="analyticsPage" class="admin-page" style="display: none;">
+        <div class="admin-page-header">
+          <div>
+            <h1 class="admin-page-title">Analytics</h1>
+            <div class="admin-page-sub">Booking statistics and trends</div>
+          </div>
+          <div class="analytics-period">
+            <select id="analyticsPeriod" class="select-input">
+              <option value="7">Last 7 days</option>
+              <option value="30" selected>Last 30 days</option>
+              <option value="90">Last 90 days</option>
+              <option value="365">This year</option>
+            </select>
+          </div>
+        </div>
+        <div class="analytics-grid">
+          <div class="analytics-card">
+            <div class="analytics-card__header">
+              <span class="analytics-card__title">Total Bookings</span>
+              <span class="analytics-card__trend analytics-card__trend--up" id="analyticsBookingsTrend">+12%</span>
+            </div>
+            <div class="analytics-card__value" id="analyticsTotalBookings">0</div>
+            <div class="analytics-card__chart" id="bookingsChart"></div>
+          </div>
+          <div class="analytics-card">
+            <div class="analytics-card__header">
+              <span class="analytics-card__title">Revenue</span>
+              <span class="analytics-card__trend analytics-card__trend--up" id="analyticsRevenueTrend">+8%</span>
+            </div>
+            <div class="analytics-card__value" id="analyticsRevenue">₱0</div>
+            <div class="analytics-card__chart" id="revenueChart"></div>
+          </div>
+          <div class="analytics-card">
+            <div class="analytics-card__header">
+              <span class="analytics-card__title">Occupancy Rate</span>
+            </div>
+            <div class="analytics-card__value" id="analyticsOccupancy">0%</div>
+            <div class="analytics-card__progress">
+              <div class="progress-bar">
+                <div class="progress-bar__fill" id="occupancyProgress"></div>
+              </div>
+            </div>
+          </div>
+          <div class="analytics-card">
+            <div class="analytics-card__header">
+              <span class="analytics-card__title">Avg. Guests</span>
+            </div>
+            <div class="analytics-card__value" id="analyticsAvgGuests">0</div>
+          </div>
+        </div>
+        <div class="analytics-breakdown">
+          <div class="analytics-breakdown__card">
+            <h3 class="analytics-breakdown__title">Bookings by Stay Type</h3>
+            <div class="analytics-breakdown__list" id="stayTypeBreakdown"></div>
+          </div>
+          <div class="analytics-breakdown__card">
+            <h3 class="analytics-breakdown__title">Status Distribution</h3>
+            <div class="analytics-breakdown__list" id="statusBreakdown"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Shopping Page -->
+      <div id="shoppingPage" class="admin-page" style="display: none;">
+        <div class="admin-page-header">
+          <div>
+            <h1 class="admin-page-title">Shopping Cart</h1>
+            <div class="admin-page-sub">View and manage customer shopping carts</div>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="refreshCartBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10" />
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+            </svg>
+            Refresh
+          </button>
+        </div>
+
+        <!-- Shopping Stats -->
+        <div class="stats-grid" role="list" aria-label="Shopping statistics">
+          <div class="stat-card stat-card--total" role="listitem">
+            <div class="stat-icon stat-icon--total" aria-hidden="true">🛒</div>
+            <div class="stat-num" id="shoppingStatOrders" aria-live="polite">—</div>
+            <div class="stat-label">Total Orders</div>
+          </div>
+          <div class="stat-card stat-card--pending" role="listitem">
+            <div class="stat-icon stat-icon--pending" aria-hidden="true">⏳</div>
+            <div class="stat-num" id="shoppingStatPending" aria-live="polite">—</div>
+            <div class="stat-label">Pending Checkout</div>
+          </div>
+          <div class="stat-card stat-card--confirmed" role="listitem">
+            <div class="stat-icon stat-icon--confirmed" aria-hidden="true">✅</div>
+            <div class="stat-num" id="shoppingStatCompleted" aria-live="polite">—</div>
+            <div class="stat-label">Completed</div>
+          </div>
+          <div class="stat-card stat-card--cancelled" role="listitem">
+            <div class="stat-icon stat-icon--cancelled" aria-hidden="true">💰</div>
+            <div class="stat-num" id="shoppingStatRevenue" aria-live="polite">—</div>
+            <div class="stat-label">Total Revenue</div>
+          </div>
+        </div>
+
+        <div class="cart-admin-view product-admin-view">
+          <div class="cart-admin-header">
+            <div>
+              <h3 class="cart-admin-title">Product Inventory</h3>
+              <div class="admin-page-sub">Prices and stock shown in the public shop</div>
+            </div>
+            <button class="btn btn-primary btn-sm" id="addProductBtn">Add Product</button>
+          </div>
+          <div class="product-admin-table-wrap">
+            <table class="users-table product-admin-table">
+              <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="productAdminTableBody"><tr><td colspan="6">Loading products…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Cart View -->
+        <div class="cart-admin-view">
+          <div class="cart-admin-header">
+            <h3 class="cart-admin-title">Orders</h3>
+            <div class="cart-admin-actions">
+              <div class="search-input-wrap" style="margin-right: 8px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+                  <circle cx="11" cy="11" r="8"/>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input class="search-input" type="search" id="orderSearchInput" placeholder="Search orders..." style="height: 36px; padding: 0 12px 0 32px; font-size: 13px;">
+              </div>
+              <select id="cartFilterSelect" class="select-input">
+                <option value="all">All Orders</option>
+                <option value="pending">Pending</option>
+                <option value="processing">Processing</option>
+                <option value="shipped">Shipped</option>
+                <option value="delivered">Delivered</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+          </div>
+          
+          <div class="cart-list" id="cartList" role="list" aria-label="Shopping orders">
+            <div class="empty-state">
+              <div class="empty-state__icon" aria-hidden="true">🛒</div>
+              <h3 class="empty-state__title">No orders found</h3>
+              <p class="empty-state__desc">Customer orders will appear here after checkout.</p>
+</div>
+         </div>
+       </div>
+
+      <!-- Users Page -->
+      <div id="usersPage" class="admin-page" style="display: none;">
+        <div class="admin-page-header">
+          <div>
+            <h1 class="admin-page-title">Users</h1>
+            <div class="admin-page-sub">Manage registered users</div>
+          </div>
+        </div>
+        <div class="filter-bar">
+          <div class="search-input-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input class="search-input" type="search" id="usersSearchInput" placeholder="Search users...">
+          </div>
+        </div>
+        <div class="users-table-wrap">
+          <table class="users-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Joined</th>
+                <th>Bookings</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Settings Page -->
+      <div id="settingsPage" class="admin-page" style="display: none;">
+        <div class="admin-page-header">
+          <div>
+            <h1 class="admin-page-title">Settings</h1>
+            <div class="admin-page-sub">Dashboard preferences saved in this browser only; public booking rules remain server-controlled</div>
+          </div>
+        </div>
+        <div class="settings-grid">
+          <div class="settings-card">
+            <h3 class="settings-card__title">Resort Information</h3>
+            <div class="settings-form">
+              <div class="form-group">
+                <label class="form-label">Resort Name</label>
+                <input type="text" class="form-input" id="settingResortName" value="CampDalisan">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Contact Email</label>
+                <input type="email" class="form-input" id="settingContactEmail" value="campdalisan@gmail.com">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Phone</label>
+                <input type="tel" class="form-input" id="settingPhone" value="+63 912 345 6789">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Address</label>
+                <textarea class="form-input form-textarea"
+                  id="settingAddress">CampDalisan, Gabaldon, Nueva Ecija</textarea>
+              </div>
+            </div>
+          </div>
+          <div class="settings-card">
+            <h3 class="settings-card__title">Dashboard Booking Preferences</h3>
+            <div class="settings-form">
+              <div class="form-group">
+                <label class="form-label">Max Guests per Booking</label>
+                <input type="number" class="form-input" id="settingMaxGuests" value="20">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Max Vehicles per Booking</label>
+                <input type="number" class="form-input" id="settingMaxVehicles" value="5">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Minimum Stay (nights)</label>
+                <input type="number" class="form-input" id="settingMinStay" value="1">
+              </div>
+              <div class="form-group">
+                <label class="form-toggle">
+                  <input type="checkbox" id="settingAutoConfirm" checked>
+                  <span class="form-toggle__slider"></span>
+                  <span class="form-toggle__label">Prefer auto-confirm view</span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <div class="settings-card">
+            <h3 class="settings-card__title">Notifications</h3>
+            <div class="settings-form">
+              <div class="form-group">
+                <label class="form-toggle">
+                  <input type="checkbox" id="settingEmailNotif" checked>
+                  <span class="form-toggle__slider"></span>
+                  <span class="form-toggle__label">Email notifications</span>
+                </label>
+              </div>
+              <div class="form-group">
+                <label class="form-toggle">
+                  <input type="checkbox" id="settingBookingNotif" checked>
+                  <span class="form-toggle__slider"></span>
+                  <span class="form-toggle__label">New booking alerts</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-card settings-card--wide">
+            <h3 class="settings-card__title">User Accounts</h3>
+            <form id="settingsAddUserForm" class="settings-form">
+              <div class="form-row">
+                <div class="form-group"><label class="form-label" for="settingsUserFirstName">First name</label><input class="form-input" id="settingsUserFirstName" required minlength="2"></div>
+                <div class="form-group"><label class="form-label" for="settingsUserLastName">Last name</label><input class="form-input" id="settingsUserLastName" required minlength="2"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group"><label class="form-label" for="settingsUserEmail">Email</label><input class="form-input" id="settingsUserEmail" type="email" required></div>
+                <div class="form-group"><label class="form-label" for="settingsUserPhone">Phone</label><input class="form-input" id="settingsUserPhone" type="tel"></div>
+              </div>
+              <div class="form-row form-row--action">
+                <div class="form-group"><label class="form-label" for="settingsUserPassword">Temporary password</label><input class="form-input" id="settingsUserPassword" type="password" minlength="8" maxlength="128" required autocomplete="new-password"></div>
+                <button class="btn btn-primary" type="submit">Add User</button>
+              </div>
+            </form>
+            <p class="settings-help">Accounts created by an administrator are immediately email-verified. Historical bookings and orders are preserved when a user is removed.</p>
+            <div class="settings-account-list" id="settingsUsersList" aria-live="polite"></div>
+          </div>
+
+          <div class="settings-card settings-card--wide">
+            <h3 class="settings-card__title">Administrator Roles</h3>
+            <form id="settingsAddAdminForm" class="settings-inline-form">
+              <div class="form-group">
+                <label class="form-label" for="settingsAdminEmail">Verified user email</label>
+                <input class="form-input" id="settingsAdminEmail" type="email" required placeholder="user@example.com">
+              </div>
+              <button class="btn btn-primary" type="submit">Grant Admin Role</button>
+            </form>
+            <p class="settings-help">Administrators use the same password as their user account. You cannot revoke your own role or remove the final administrator.</p>
+            <div class="settings-account-list" id="settingsAdminsList" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="settings-actions">
+          <button class="btn btn-primary" id="saveSettingsBtn">Save Settings</button>
+          <button class="btn btn-danger" id="clearCacheBtn" style="margin-left: 10px;">Clear Cache & Data</button>
+        </div>
+      </div>
+
+      <!-- ─── Cart Detail Modal ────────────────── -->
+      <div class="cart-detail-overlay" id="cartDetailOverlay" role="dialog" aria-modal="true" aria-hidden="true"></div>
+      <div class="cart-detail-modal" id="cartDetailModal" role="dialog" aria-modal="true" aria-labelledby="cartDetailTitle">
+        <div class="detail-modal__handle" aria-hidden="true"></div>
+        <div class="booking-sheet__header">
+          <div>
+            <h2 class="booking-sheet__title" id="cartDetailTitle">Cart Details</h2>
+            <div class="booking-summary__detail" id="cartDetailId" style="margin-top:2px"></div>
+          </div>
+          <button class="booking-sheet__close" id="cartDetailClose" aria-label="Close cart details">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+      <div id="cartDetailContent" role="region" aria-label="Cart details content">
+        </div>
+      </div>
+
+      <div class="detail-modal-overlay" id="productEditorOverlay" aria-hidden="true"></div>
+      <div class="detail-modal" id="productEditorModal" role="dialog" aria-modal="true" aria-labelledby="productEditorTitle">
+        <div class="booking-sheet__header">
+          <h2 class="booking-sheet__title" id="productEditorTitle">Add Product</h2>
+          <button class="booking-sheet__close" id="productEditorClose" type="button" aria-label="Close">×</button>
+        </div>
+        <form id="productEditorForm" class="booking-form">
+          <input type="hidden" id="productEditorId">
+          <div class="form-row">
+            <div class="form-group"><label class="form-label" for="productName">Name *</label><input class="form-input" id="productName" required minlength="2"></div>
+            <div class="form-group"><label class="form-label" for="productCategory">Category *</label><input class="form-input" id="productCategory" required placeholder="gear, apparel, merch"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label" for="productPrice">Price (₱) *</label><input class="form-input" id="productPrice" type="number" min="0" step="1" required></div>
+            <div class="form-group"><label class="form-label" for="productOriginalPrice">Original Price (₱)</label><input class="form-input" id="productOriginalPrice" type="number" min="0" step="1"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label" for="productStock">Stock *</label><input class="form-input" id="productStock" type="number" min="0" step="1" required></div>
+            <div class="form-group"><label class="form-label" for="productImage">Image path</label><input class="form-input" id="productImage" placeholder="/img/shop/product.jpg"></div>
+          </div>
+          <div class="form-group"><label class="form-label" for="productDescription">Description</label><textarea class="form-input" id="productDescription" rows="3"></textarea></div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label" for="productBadge">Badge</label><input class="form-input" id="productBadge" placeholder="New, Sale, Best Seller"></div>
+            <div class="form-group"><label class="form-label" for="productBadgeColor">Badge color</label><input class="form-input" id="productBadgeColor" placeholder="#C4845A"></div>
+          </div>
+          <label class="form-toggle"><input type="checkbox" id="productActive" checked><span class="form-toggle__slider"></span><span class="form-toggle__label">Visible in public shop</span></label>
+          <div class="form-actions"><button class="btn btn-ghost" type="button" id="productEditorCancel">Cancel</button><button class="btn btn-primary" type="submit">Save Product</button></div>
+        </form>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ─── Booking Detail Modal ────────────────── -->
+  <div class="detail-modal-overlay" id="detailOverlay" role="dialog" aria-modal="true" aria-hidden="true"></div>
+  <div class="detail-modal" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="detail-modal__handle" aria-hidden="true"></div>
+
+    <div class="booking-sheet__header">
+      <div>
+        <h2 class="booking-sheet__title" id="detailModalTitle">Booking Details</h2>
+        <div class="booking-summary__detail" id="detailId" style="margin-top:2px"></div>
+      </div>
+      <button class="booking-sheet__close" id="detailClose" aria-label="Close booking details">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+
+    <div id="detailContent" role="region" aria-label="Booking details content">
+      <!-- Populated by JS -->
+    </div>
+  </div>
+
+  <!-- ─── New Booking Modal ─────────────────────── -->
+  <div class="detail-modal-overlay" id="newBookingOverlay" role="dialog" aria-modal="true" aria-hidden="true"></div>
+  <div class="detail-modal" id="newBookingModal" role="dialog" aria-modal="true" aria-labelledby="newBookingTitle">
+    <div class="detail-modal__handle" aria-hidden="true"></div>
+
+    <div class="booking-sheet__header">
+      <div>
+        <h2 class="booking-sheet__title" id="newBookingTitle">New Booking</h2>
+      </div>
+      <button class="booking-sheet__close" id="newBookingClose" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+
+    <form id="newBookingForm" class="booking-form">
+      <div class="form-group">
+        <label class="form-label">Guest Name *</label>
+        <input type="text" class="form-input" id="newBookingName" required>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Email *</label>
+          <input type="email" class="form-input" id="newBookingEmail" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone *</label>
+          <input type="tel" class="form-input" id="newBookingPhone" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Stay Type *</label>
+        <select class="form-input" id="newBookingStayType" required>
+          <option value="">Select stay type...</option>
+          <option value="tent_overnight">Tent Fetching — FREE</option>
+          <option value="overnight">Couple Guests Exclusive — Solo Camp — ₱2,000/night</option>
+          <option value="cabin">Solo Group — ₱3,000–₱5,000/night</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Check-in *</label>
+          <input type="date" class="form-input" id="newBookingCheckIn" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Check-out *</label>
+          <input type="date" class="form-input" id="newBookingCheckOut" required>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Guests *</label>
+          <input type="number" class="form-input" id="newBookingGuests" min="1" value="1" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Vehicles</label>
+          <input type="number" class="form-input" id="newBookingVehicles" min="0" value="0">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        <textarea class="form-input" id="newBookingNotes" rows="2"></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" id="cancelNewBooking">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Booking</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ─── Toast Container ────────────────────── -->
+  <div class="toast-container" id="toastContainer" role="status" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="/js/admin.js" defer></script>
+</body>
+
+</html>

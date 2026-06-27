@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#2D4A22">
+  <meta name="description"
+    content="CampDalisan — A mountainside camping resort in Gabaldon, Nueva Ecija. Book your escape into nature.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CampDalisan">
+
+  <title>CampDalisan</title>
+
+  <link rel="icon" type="image/png" href="/img/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/img/icons/icon-192.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap"
+    rel="stylesheet">
+
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+
+<body>
+
+  <!-- ─── App Header ─────────────────────────── -->
+  <header class="app-header" role="banner">
+    <div class="app-header__logo">
+      <div class="app-header__logo-mark" aria-hidden="true"></div>
+      <span class="app-header__name">CampDalisan</span>
+    </div>
+
+    <nav class="app-header__nav" aria-label="Main navigation">
+      <a href="#home" class="header-nav-btn">Home</a>
+      <a href="#stays" class="header-nav-btn">Stay</a>
+      <a href="/shop.html" class="header-nav-btn">Shop</a>
+      <button class="header-nav-btn" id="headerBookBtn">Book</button>
+      <a href="#amenities" class="header-nav-btn">Amenities</a>
+      <a href="#location" class="header-nav-btn">Location</a>
+      <a href="/user/login" class="header-nav-btn header-nav-btn--auth" id="authBtn">Login</a>
+    </nav>
+
+    <nav class="app-header__actions" aria-label="Header actions">
+      <button class="header-btn" id="headerCartBtn" aria-label="Shopping cart" onclick="window.location.href='/cart.html'">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="9" cy="21" r="1"/>
+          <circle cx="20" cy="21" r="1"/>
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+        </svg>
+        <span class="header-btn__badge" id="headerCartBadge">0</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- ─── Main Content ───────────────────────── -->
+  <main class="main-content" id="main" role="main">
+
+    <!-- Hero -->
+    <section class="hero" id="home" aria-labelledby="heroTitle">
+      <div class="hero__bg">
+        <video playsinline autoplay muted loop poster="/img/gabaldondview.jpg">
+          <source src="/vid/gabaldonview.mp4" type="video/mp4">
+        </video>
+      </div>
+
+      <!-- Carousel Overlay -->
+      <div class="hero-carousel-wrap">
+        <div class="hero-carousel" id="carousel" tabindex="0" aria-roledescription="carousel">
+          <div class="slide" data-title="Video 1"><video muted playsinline preload="metadata" loop src="/vid/camptrip.mp4"></video></div>
+          <div class="slide" data-title="Video 2"><video muted playsinline preload="metadata" loop src="/vid/vid2.2.mp4"></video></div>
+          <div class="slide" data-title="Video 3"><video muted playsinline preload="metadata" loop src="/vid/sierra2.mp4"></video></div>
+          <div class="slide" data-title="Video 4"><video muted playsinline preload="metadata" loop src="/vid/vid1.mp4"></video></div>
+          <div class="slide" data-title="Video 5"><video muted playsinline preload="metadata" loop src="/vid/sierra1.mp4"></video></div>
+          
+          <div class="carousel-controls" aria-hidden="true">
+            <button id="prev" class="carousel-btn">◀</button>
+            <button id="playPause" class="carousel-btn">Pause</button>
+            <button id="next" class="carousel-btn">▶</button>
+          </div>
+          
+          <div class="carousel-nav" id="dots" aria-hidden="true"></div>
+        </div>
+      </div>
+
+
+      <div class="hero__particles" aria-hidden="true" id="heroParticles"></div>
+
+      <div class="hero__content">
+        <!-- Weather Widget -->
+        <div class="weather-widget" id="weatherWidget">
+          <div class="weather-icon" id="weatherIcon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/>
+            </svg>
+          </div>
+          <div class="weather-info">
+            <span class="weather-temp" id="weatherTemp">--°</span>
+            <span class="weather-desc" id="weatherDesc">Loading...</span>
+          </div>
+          <div class="weather-location">Gabaldon, NE</div>
+        </div>
+
+        <div class="hero__badge">
+          <span class="hero__badge-dot"></span>
+          Gabaldon, Nueva Ecija
+        </div>
+
+        <h1 class="hero__title" id="heroTitle">
+          Sierra Madre<br>
+          <em>Mountain Range</em>
+        </h1>
+
+        <p class="hero__subtitle">
+          A mountainside camp site where rivers meet rainforests. Wake up to birdsong, dine under the stars.
+        </p>
+
+        <div class="hero__cta-group">
+          <button class="btn btn-primary btn-lg" id="heroBookBtn" aria-label="Book your stay at CampDalisan">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            Book Your Stay
+          </button>
+          <button class="btn btn-secondary" id="heroExploreBtn" aria-label="Explore amenities and activities">
+            Explore
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12" />
+              <polyline points="12 5 19 12 12 19" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="hero__stats" role="list" aria-label="Resort highlights">
+          <div class="hero__stat" role="listitem">
+            <div class="hero__stat-num">5+</div>
+            <div class="hero__stat-label">Stay Types</div>
+          </div>
+          <div class="hero__stat" role="listitem">
+            <div class="hero__stat-num">4.9★</div>
+            <div class="hero__stat-label">Guest Rating</div>
+          </div>
+          <div class="hero__stat" role="listitem">
+            <div class="hero__stat-num">2hrs</div>
+            <div class="hero__stat-label">from Manila</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="scroll-indicator" aria-hidden="true">
+        <div class="scroll-line"></div>
+        <span>Scroll</span>
+      </div>
+    </section>
+
+    <!-- Partners Logo Carousel -->
+    <div class="partners-carousel" aria-label="Our partners">
+      <div class="partners-track">
+        <div class="partners-slide">🌿 CampGear Pro</div>
+        <div class="partners-slide">🏕️ OutdoorLife</div>
+        <div class="partners-slide">🌲 Nature Treks</div>
+        <div class="partners-slide">⛺ TrailMasters</div>
+        <div class="partners-slide">🌄 Summit Co.</div>
+        <div class="partners-slide">🦅 Adventure Gear</div>
+        <div class="partners-slide">🌿 CampGear Pro</div>
+        <div class="partners-slide">🏕️ OutdoorLife</div>
+        <div class="partners-slide">🌲 Nature Treks</div>
+        <div class="partners-slide">⛺ TrailMasters</div>
+        <div class="partners-slide">🌄 Summit Co.</div>
+        <div class="partners-slide">🦅 Adventure Gear</div>
+      </div>
+    </div>
+
+    <!-- Stays Section -->
+    <section class="section" id="stays" aria-labelledby="staysTitle">
+      <div class="section__header">
+        <div class="section__eyebrow" aria-hidden="true">Accommodations</div>
+        <h2 class="section__title" id="staysTitle">Choose Your Stay</h2>
+        <p class="section__desc">From riverside tent sites to elevated forest cabins — every option puts you deep in
+          nature.</p>
+      </div>
+
+      <div class="stays-grid" role="list" aria-label="Available accommodations" id="staysGrid">
+
+        <!-- Tent Camping -->
+        <article class="stay-card" role="listitem" tabindex="0" data-stay="tent_overnight"
+          aria-label="Tent Fetching - Free">
+          <div class="stay-card__img-wrap">
+            <img class="stay-card__img" src="img/solocamp1.jpg"
+              alt="Tent camping site by the riverside with mountain views" loading="lazy">
+            <span class="stay-card__badge">Tent Fetching</span>
+            <button class="stay-card__wishlist" aria-label="Save Tent Camping to wishlist" aria-pressed="false">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                aria-hidden="true">
+                <path
+                  d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+            </button>
+          </div>
+          <div class="stay-card__body">
+            <div class="stay-card__type">Mountain Side</div>
+            <h3 class="stay-card__name">Tent Fetching - FREE</h3>
+            <div class="stay-card__meta">
+              <span class="stay-card__meta-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+                Up to 15 pax
+              </span>
+              <span class="stay-card__meta-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <polyline points="12 6 12 12 16 14" />
+                </svg>
+                Overnight
+              </span>
+            </div>
+            <div class="stay-card__footer">
+              <div class="stay-card__price">FREE <span>all guests and nights</span></div>
+              <div class="stay-card__rating">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <polygon
+                    points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                </svg>
+                4.9
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Couple Guests Exclusive / Solo Camp -->
+        <article class="stay-card" role="listitem" tabindex="0" data-stay="overnight"
+          aria-label="Couple Guests Exclusive Solo Camp - ₱2,000 per night">
+          <div class="stay-card__img-wrap">
+            <img class="stay-card__img" src="/img/BedroomCottage.jpg" alt="Guests enjoying the river during daytime"
+              loading="lazy">
+            <span class="stay-card__badge stay-card__badge--popular">Couple Guests Exclusive</span>
+            <button class="stay-card__wishlist" aria-label="Save Couple Guests Exclusive to wishlist" aria-pressed="false">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                aria-hidden="true">
+                <path
+                  d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+            </button>
+          </div>
+          <div class="stay-card__body">
+            <div class="stay-card__type">Double Deck Bed </div>
+            <h3 class="stay-card__name">Cottage</h3>
+            <div class="stay-card__meta">
+              <span class="stay-card__meta-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                </svg>
+                Exactly 2 guests
+              </span>
+              <span class="stay-card__meta-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <polyline points="12 6 12 12 16 14" />
+                </svg>
+                Overnight
+              </span>
+            </div>
+            <div class="stay-card__footer">
+              <div class="stay-card__price">₱2,000 <span>/ night</span></div>
+              <div class="stay-card__rating">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <polygon
+                    points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                </svg>
+                4.8
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Cabin -->
+        <article class="stay-card" role="listitem" tabindex="0" data-stay="cabin"
+          aria-label="Forest Cabin - ₱2500 per night">
+          <div class="stay-card__img-wrap">
+            <img class="stay-card__img" src="/img/campfire1.jpg" alt="Cozy wooden cabin surrounded by forest trees"
+              loading="lazy">
+            <span class="stay-card__badge" style="background: var(--bark); color: var(--cream)">Solo Group</span>
+            <button class="stay-card__wishlist" aria-label="Save Forest Cabin to wishlist" aria-pressed="false">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                aria-hidden="true">
+                <path
+                  d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+            </button>
+          </div>
+          <div class="stay-card__body">
+            <div class="stay-card__type">Cabin Retreat</div>
+            <h3 class="stay-card__name">Staycation</h3>
+            <div class="stay-card__meta">
+              <span class="stay-card__meta-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                </svg>
+                3–10 guests
+              </span>
+              <span class="stay-card__meta-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <polyline points="12 6 12 12 16 14" />
+                </svg>
+                Overnight
+              </span>
+            </div>
+            <div class="stay-card__footer">
+              <div class="stay-card__price">₱3,000–5,000 <span>/ night</span></div>
+              <div class="stay-card__rating">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <polygon
+                    points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                </svg>
+                5.0
+              </div>
+            </div>
+          </div>
+        </article>
+
+      </div>
+
+      <div style="text-align:center; margin-top: var(--gap-xl)">
+        <button class="btn btn-outline" id="viewAllStaysBtn">
+          View All Accommodations
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12" />
+            <polyline points="12 5 19 12 12 19" />
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Gallery -->
+    <section class="section section--alt" id="gallery" aria-labelledby="galleryTitle"
+      style="padding-left:0; padding-right:0;">
+      <div class="section__header" style="padding: 0 var(--gap-md)">
+        <div class="section__eyebrow" aria-hidden="true">Gallery</div>
+        <h2 class="section__title" id="galleryTitle">See the Beauty</h2>
+      </div>
+      <div class="scroll-hint" aria-hidden="true">Swipe to explore</div>
+      <div class="gallery-strip" role="list" aria-label="Resort photo gallery" id="galleryStrip">
+        <div class="gallery-strip__item" role="listitem">
+          <img src="/img/why1.jpg" alt="Crystal clear river running through the forest" loading="lazy">
+        </div>
+        <div class="gallery-strip__item" role="listitem">
+          <img src="/img/why2.jpg" alt="Misty mountain peaks at sunrise" loading="lazy">
+        </div>
+        <div class="gallery-strip__item" role="listitem">
+          <img src="/img/frontpageimg.jpg" alt="Campfire by the riverside at dusk" loading="lazy">
+        </div>
+        <div class="gallery-strip__item" role="listitem">
+          <img src="/img/boodlefight1.jpg" alt="Lush tropical forest canopy" loading="lazy">
+        </div>
+        <div class="gallery-strip__item" role="listitem">
+          <img src="/img/star3.jpg" alt="Starry night sky over the campsite" loading="lazy">
+        </div>
+        <div class="gallery-strip__item" role="listitem">
+          <img src="/img/why5.jpg" alt="Starry night sky over the campsite" loading="lazy">
+        </div>
+        <div class="gallery-strip__item" role="listitem">
+          <img src="/img/pet1.jpg" alt="Starry night sky over the campsite" loading="lazy">
+        </div>
+
+
+      </div>
+    </section>
+
+    <!-- Amenities -->
+    <section class="section section--dark" id="amenities" aria-labelledby="amenitiesTitle">
+      <div class="section__header">
+        <div class="section__eyebrow" aria-hidden="true" style="color: var(--clay);">What's Included</div>
+        <h2 class="section__title" id="amenitiesTitle">Camp Amenities</h2>
+        <p class="section__desc" style="color: rgba(232,213,176,0.7)">Everything you need for the perfect mountain
+          escape.</p>
+      </div>
+
+      <div class="amenities-grid" role="list" aria-label="Resort amenities">
+        <div class="amenity-card" role="listitem">
+          <div class="amenity-icon" aria-hidden="true">🏊</div>
+          <div class="amenity-name">Falls</div>
+          <div class="amenity-desc">Crystal river fed</div>
+        </div>
+        <div class="amenity-card" role="listitem">
+          <div class="amenity-icon" aria-hidden="true">🔥</div>
+          <div class="amenity-name">Bonfire Area</div>
+          <div class="amenity-desc">Nightly campfires</div>
+        </div>
+        <div class="amenity-card" role="listitem">
+          <div class="amenity-icon" aria-hidden="true">🍳</div>
+          <div class="amenity-name">Open Cottage</div>
+          <div class="amenity-desc">Open air dining</div>
+        </div>
+        <div class="amenity-card" role="listitem">
+          <div class="amenity-icon" aria-hidden="true">🚿</div>
+          <div class="amenity-name">Bathrooms</div>
+          <div class="amenity-desc">Clean facilities</div>
+        </div>
+        <div class="amenity-card" role="listitem">
+          <div class="amenity-icon" aria-hidden="true">🅿️</div>
+          <div class="amenity-name">Pay Parking</div>
+          <div class="amenity-desc">Vehicles welcome</div>
+        </div>
+        <div class="amenity-card" role="listitem">
+          <div class="amenity-icon" aria-hidden="true">🏕️</div>
+          <div class="amenity-name">Tent Rental</div>
+          <div class="amenity-desc">Available on-site</div>
+        </div>
+        <div class="amenity-card" role="listitem">
+          <div class="amenity-icon" aria-hidden="true">🌿</div>
+          <div class="amenity-name">Nature Trails</div>
+          <div class="amenity-desc">Guided hiking</div>
+        </div>
+        <div class="amenity-card" role="listitem">
+          <div class="amenity-icon" aria-hidden="true">📸</div>
+          <div class="amenity-name">Photo Spots</div>
+          <div class="amenity-desc">Instagrammable views</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Testimonials 
+    <section class="section" id="reviews" aria-labelledby="reviewsTitle" style="padding-left:0; padding-right:0;">
+      <div class="section__header" style="padding: 0 var(--gap-md)">
+        <div class="section__eyebrow" aria-hidden="true">Guest Reviews</div>
+        <h2 class="section__title" id="reviewsTitle">What Guests Say</h2>
+      </div>
+      <div class="scroll-hint" aria-hidden="true">Swipe to read more</div>
+
+      <div class="testimonial-scroll" role="list" aria-label="Guest testimonials">
+        <article class="testimonial-card" role="listitem">
+          <div class="testimonial-stars" aria-label="5 out of 5 stars">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+          </div>
+          <p class="testimonial-text">"The most peaceful place I've ever been. Waking up to the sound of the river and
+            birdsong — absolutely magical. We'll definitely be back."</p>
+          <div class="testimonial-author">
+            <div class="testimonial-avatar" aria-hidden="true">MA</div>
+            <div>
+              <div class="testimonial-name">Maria A.</div>
+              <div class="testimonial-location">Manila · June 2024</div>
+            </div>
+          </div>
+        </article>
+
+        <article class="testimonial-card" role="listitem">
+          <div class="testimonial-stars" aria-label="5 out of 5 stars">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+          </div>
+          <p class="testimonial-text">"Brought my whole family — 15 people! The staff was so accommodating. The bonfire
+            night was unforgettable. Highly recommend the overnight package."</p>
+          <div class="testimonial-author">
+            <div class="testimonial-avatar" aria-hidden="true">JR</div>
+            <div>
+              <div class="testimonial-name">Jose R.</div>
+              <div class="testimonial-location">Bulacan · August 2024</div>
+            </div>
+          </div>
+        </article>
+
+        <article class="testimonial-card" role="listitem">
+          <div class="testimonial-stars" aria-label="5 out of 5 stars">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+          </div>
+          <p class="testimonial-text">"The river is so clean and cold — perfect for a hot day! Easy to get to from
+            Manila. Nature lovers, this is your paradise. Already planning a return trip!"</p>
+          <div class="testimonial-author">
+            <div class="testimonial-avatar" aria-hidden="true">SC</div>
+            <div>
+              <div class="testimonial-name">Sarah C.</div>
+              <div class="testimonial-location">Quezon City · July 2024</div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+-->
+    <!-- Location -->
+    <section class="section section--alt" id="location" aria-labelledby="locationTitle">
+      <div class="section__header">
+        <div class="section__eyebrow" aria-hidden="true">Find Us</div>
+        <h2 class="section__title" id="locationTitle">Getting Here</h2>
+        <p class="section__desc">Located in Gabaldon, Nueva Ecija — about 3–4 hours from Manila via NLEX.</p>
+      </div>
+
+      <div class="location-card">
+        <div class="location-map">
+          <div class="location-map-placeholder" role="img" aria-label="Map placeholder - CampDalisan location"><iframe
+              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3845.6233562561792!2d121.35344131183922!3d15.450866755630832!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x33974b6e4f2b2811%3A0x7e831e61244dbacc!2sCampDalisan!5e0!3m2!1sen!2sph!4v1775634405551!5m2!1sen!2sph"
+              width="100%" height="450" style="border:0;" allowfullscreen="" loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+        </div>
+        <div class="location-info">
+          <div class="location-tag">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              aria-hidden="true">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            Location
+          </div>
+          <div class="location-address">Gabaldon, Nueva Ecija, Philippines</div>
+          <div class="location-directions" aria-label="Directions from major cities">
+            <div class="location-dir-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+              ~3–4 hrs from Manila via NLEX
+            </div>
+            <div class="location-dir-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+              ~2 hr from Cabanatuan City
+            </div>
+            <div class="location-dir-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+              </svg>
+              Pay parking for all vehicles
+            </div>
+          </div>
+          <div style="display:flex; gap: var(--gap-sm)">
+            <a href="https://maps.app.goo.gl/eguX9LRWFfCQV9Pq6" target="_blank" rel="noopener"
+              class="btn btn-primary btn-sm" style="flex:1" aria-label="Open in Google Maps">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+              Google Maps
+            </a>
+            <a href="tel:+639696322777" class="btn btn-ghost btn-sm" style="flex:1" aria-label="Call CampDalisan">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path
+                  d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+              </svg>
+              Call Us
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA Footer -->
+    <section class="section" style="text-align:center; background: var(--forest);" aria-labelledby="ctaTitle">
+      <div class="section__eyebrow" aria-hidden="true" style="color: var(--clay); justify-content: center;">Reserve Now
+      </div>
+      <h2 class="section__title" id="ctaTitle" style="color: var(--cream); margin-bottom: var(--gap-sm);">Ready to
+        Escape?</h2>
+      <p style="color: rgba(232,213,176,0.7); margin-bottom: var(--gap-xl);">Weekend spots fill up fast. Book yours
+        today.</p>
+      <button class="btn btn-primary btn-lg" id="ctaBookBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+          <line x1="16" y1="2" x2="16" y2="6" />
+          <line x1="8" y1="2" x2="8" y2="6" />
+          <line x1="3" y1="10" x2="21" y2="10" />
+        </svg>
+        Book Your Adventure
+      </button>
+      <p style="color: rgba(232,213,176,0.4); font-size: 0.78rem; margin-top: var(--gap-md);">No payment required to
+        reserve · Free cancellation</p>
+    </section>
+
+  </main>
+
+
+  <!-- ─── Shopping Cart Modal ───────────────── -->
+  <div class="cart-overlay" id="cartOverlay" role="dialog" aria-modal="true" aria-labelledby="cartTitle">
+    <div class="cart-sheet" id="cartSheet" role="document">
+      <div class="cart-header">
+        <h2 class="cart-title" id="cartTitle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="9" cy="21" r="1"/>
+            <circle cx="20" cy="21" r="1"/>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+          </svg>
+          Your Cart
+          <span class="cart-count" id="cartCount">(0)</span>
+        </h2>
+        <button type="button" class="cart-close" id="cartClose" aria-label="Close cart">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="cart-body" id="cartBody">
+        <div class="cart-empty" id="cartEmpty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="9" cy="21" r="1"/>
+            <circle cx="20" cy="21" r="1"/>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+          </svg>
+          <p>Your cart is empty</p>
+          <span>Browse our products and add items to get started!</span>
+        </div>
+        <div class="cart-items" id="cartItems" role="list" aria-label="Cart items"></div>
+      </div>
+
+      <div class="cart-footer" id="cartFooter">
+        <div class="cart-summary">
+          <div class="cart-summary__row">
+            <span>Subtotal</span>
+            <span class="cart-summary__value" id="cartSubtotal">₱0</span>
+          </div>
+          <div class="cart-summary__row">
+            <span>Shipping</span>
+            <span class="cart-summary__value">Calculated at checkout</span>
+          </div>
+          <div class="cart-summary__row cart-summary__row--total">
+            <span>Total</span>
+            <span class="cart-summary__value cart-summary__total" id="cartTotal">₱0</span>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full btn-lg" id="checkoutBtn" onclick="checkout()">
+          Proceed to Checkout
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="5" y1="12" x2="19" y2="12"/>
+            <polyline points="12 5 19 12 12 19"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Product Quick View Modal ────────────── -->
+  <div class="product-overlay" id="productOverlay" role="dialog" aria-modal="true">
+    <div class="product-modal" id="productModal">
+      <button type="button" class="product-modal__close" id="productModalClose" aria-label="Close">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+      <div class="product-modal__content" id="productModalContent">
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Cart Button (Floating) ─────────────────── -->
+  <button class="cart-fab" id="cartFab" onclick="window.location.href='/cart.html'" aria-label="Open shopping cart" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="9" cy="21" r="1"/>
+      <circle cx="20" cy="21" r="1"/>
+      <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+    </svg>
+    <span class="cart-fab__badge" id="cartFabBadge">0</span>
+  </button>
+
+  <!-- ─── Bottom Navigation (Mobile) ────────── -->
+  <nav class="bottom-nav" aria-label="Main navigation" role="navigation">
+    <a href="#home" class="nav-item active" aria-label="Home" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+        <polyline points="9 22 9 12 15 12 15 22" />
+      </svg>
+      <span class="nav-item__label">Home</span>
+    </a>
+    <a href="#stays" class="nav-item" aria-label="View stay options">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M3 9v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9" />
+        <path d="M21 12V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v5" />
+        <rect x="8" y="13" width="8" height="8" />
+      </svg>
+      <span class="nav-item__label">Stay</span>
+    </a>
+    <a href="/shop.html" class="nav-item" aria-label="Shop gear and merchandise">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="9" cy="21" r="1"/>
+        <circle cx="20" cy="21" r="1"/>
+        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+      </svg>
+      <span class="nav-item__label">Shop</span>
+      <span class="nav-item__dot" id="shopCartDot" aria-hidden="true"></span>
+    </a>
+    <button class="nav-item nav-item--book" id="bookNavBtn" aria-label="Book your stay">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+        <line x1="16" y1="2" x2="16" y2="6" />
+        <line x1="8" y1="2" x2="8" y2="6" />
+        <line x1="3" y1="10" x2="21" y2="10" />
+      </svg>
+      <span class="nav-item__label">Book</span>
+    </button>
+    <a href="#location" class="nav-item" aria-label="View location and directions">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+        <circle cx="12" cy="10" r="3" />
+      </svg>
+      <span class="nav-item__label">Info</span>
+    </a>
+  </nav>
+
+  <!-- ─── Booking Sheet ───────────────────────── -->
+  <div class="booking-overlay" id="bookingOverlay" role="dialog" aria-modal="true" aria-labelledby="bookingTitle"
+    aria-hidden="true">
+  </div>
+
+  <div class="booking-sheet" id="bookingSheet" role="dialog" aria-modal="true" aria-labelledby="bookingTitle"
+    aria-hidden="true">
+    <div class="booking-sheet__handle" aria-hidden="true"></div>
+
+    <div class="booking-sheet__header">
+      <div>
+        <h2 class="booking-sheet__title" id="bookingTitle">Book Your Stay</h2>
+        <p style="font-size:0.82rem; color: var(--stone); margin-top:2px">CampDalisan · Gabaldon, NE</p>
+      </div>
+      <button type="button" class="booking-sheet__close" id="bookingClose" aria-label="Close booking form">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Booking Summary -->
+    <div class="booking-summary" id="bookingSummary">
+      <div style="font-size:2.5rem; flex-shrink:0; display:none;" aria-hidden="true">⛺</div>
+      <div>
+        <div class="booking-summary__name" id="summaryName">Select a Stay</div>
+        <div class="booking-summary__detail" id="summaryDetail">Choose from our accommodations above</div>
+      </div>
+    </div>
+
+    <form id="bookingForm" novalidate aria-label="Booking form">
+      <!-- Stay Type -->
+      <div class="form-group">
+        <label class="form-label" for="stayType">Stay Type <span aria-hidden="true">*</span></label>
+          <select class="form-control" id="stayType" name="stayType" required aria-required="true">
+            <option value="">Choose a stay type...</option>
+            <option value="tent_overnight">Tent Fetching — FREE</option>
+            <option value="overnight">Couple Guests Exclusive — Solo Camp (₱2,000/night)</option>
+            <option value="cabin">Solo Group (₱3,000 for 3–5 · ₱5,000 for 6–10)</option>
+          </select>
+        <div class="form-error hidden" id="stayTypeErr" role="alert">Please select a stay type</div>
+      </div>
+
+      <div class="free-stay-message" id="freeStayMessage" hidden>FREE</div>
+
+      <!-- Guest Info -->
+      <div class="form-group" data-reservation-detail>
+        <label class="form-label" for="guestName">Full Name <span aria-hidden="true">*</span></label>
+        <input class="form-control" type="text" id="guestName" name="guestName" required aria-required="true"
+          placeholder="Your full name" autocomplete="name" inputmode="text">
+        <div class="form-error hidden" id="guestNameErr" role="alert">Please enter your name</div>
+      </div>
+
+      <div class="form-row" data-reservation-detail>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label" for="guestEmail">Email <span aria-hidden="true">*</span></label>
+          <input class="form-control" type="email" id="guestEmail" name="guestEmail" required aria-required="true"
+            placeholder="you@email.com" autocomplete="email" inputmode="email">
+          <div class="form-error hidden" id="guestEmailErr" role="alert">Valid email required</div>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label" for="guestPhone">Phone <span aria-hidden="true">*</span></label>
+          <input class="form-control" type="tel" id="guestPhone" name="guestPhone" required aria-required="true"
+            placeholder="09XX-XXX-XXXX" autocomplete="tel" inputmode="tel">
+          <div class="form-error hidden" id="guestPhoneErr" role="alert">Phone number required</div>
+        </div>
+      </div>
+
+      <!-- Dates -->
+      <div class="form-group" style="margin-top: var(--gap-md)" data-reservation-detail>
+        <label class="form-label">Visit Date <span aria-hidden="true">*</span></label>
+        <div class="date-picker-group">
+          <div>
+            <input class="form-control" type="date" id="checkIn" name="checkIn" required aria-required="true"
+              aria-label="Check-in date">
+            <div class="form-hint">Check-in</div>
+            <div class="form-error hidden" id="checkInErr" role="alert">Date required</div>
+          </div>
+          <div>
+            <input class="form-control" type="date" id="checkOut" name="checkOut" required aria-required="true"
+              aria-label="Check-out date (for overnight stays)">
+            <div class="form-hint">Check-out (overnight)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Guests -->
+      <div class="form-group" data-reservation-detail>
+        <label class="form-label">Number of Guests <span aria-hidden="true">*</span></label>
+        <div class="guest-counter">
+          <div>
+            <div style="font-weight: 600; color: var(--charcoal); font-size: 0.9rem;" id="guestTypeLabel">Adults</div>
+            <div style="font-size: 0.75rem; color: var(--stone)">Ages 12 and up</div>
+          </div>
+          <div class="counter-controls">
+            <button type="button" class="counter-btn" id="guestMinus" aria-label="Decrease adult guests">−</button>
+            <span class="counter-value" id="guestCount" aria-live="polite" aria-atomic="true">1</span>
+            <button type="button" class="counter-btn" id="guestPlus" aria-label="Increase adult guests">+</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vehicles -->
+      <div class="form-group" data-reservation-detail>
+        <label class="form-label" for="vehicleCount">Number of Vehicles</label>
+        <select class="form-control" id="vehicleCount" name="vehicleCount" aria-label="Select number of vehicles">
+          <option value="0">No vehicle</option>
+          <option value="1">Motorbike</option>
+          <option value="2">SUV</option>
+          <option value="3">Sedan</option>
+        </select>
+      </div>
+
+      <!-- Notes -->
+      <div class="form-group" data-reservation-detail>
+        <label class="form-label" for="notes">Special Requests</label>
+        <textarea class="form-control" id="notes" name="notes" rows="3"
+          placeholder="Dietary needs, accessibility requirements, special occasions..."></textarea>
+      </div>
+
+      <!-- Price Breakdown -->
+      <div class="price-breakdown" id="priceBreakdown" role="region" aria-label="Price breakdown" aria-live="polite" data-reservation-detail>
+        <div class="price-row">
+          <span>Rate</span>
+          <span id="priceRate">Select stay type</span>
+        </div>
+        <div class="price-row">
+          <span>Guests</span>
+          <span id="priceGuests">—</span>
+        </div>
+        <div class="price-row price-row--total">
+          <span>Estimated Total</span>
+          <span class="price-row__amount" id="priceTotal">—</span>
+        </div>
+      </div>
+
+      <!-- Submit -->
+      <button type="submit" class="btn btn-primary btn-full btn-lg" id="submitBooking"
+        aria-label="Submit booking reservation">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+          <polyline points="22 4 12 14.01 9 11.01" />
+        </svg>
+        <span id="submitBookingLabel">Confirm Reservation</span>
+      </button>
+
+      <p id="bookingSubmitNote" style="text-align:center; font-size:0.75rem; color: var(--stone); margin-top: var(--gap-sm)">
+        No payment required now · We'll contact you to confirm
+      </p>
+    </form>
+  </div>
+
+  <!-- ─── Toast Container ────────────────────── -->
+  <div class="toast-container" id="toastContainer" role="status" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- ─── Booking Confirmation Modal ────────────────── -->
+  <div class="booking-overlay" id="confirmOverlay" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="confirm-sheet" id="confirmModal" role="document" aria-label="Booking confirmation">
+      <div class="confirm-header">
+        <div class="confirm-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+            <polyline points="22 4 12 14.01 9 11.01" />
+          </svg>
+        </div>
+        <h2 class="confirm-title" id="confirmTitle">Reservation Confirmed!</h2>
+        <p class="confirm-subtitle">Your booking has been submitted successfully</p>
+      </div>
+
+      <div class="confirm-details">
+        <div class="confirm-row">
+          <span class="confirm-label">Booking ID</span>
+          <span class="confirm-value confirm-value--id" id="confirmBookingId">-</span>
+        </div>
+        <div class="confirm-row">
+          <span class="confirm-label">Name</span>
+          <span class="confirm-value" id="confirmName">-</span>
+        </div>
+        <div class="confirm-row">
+          <span class="confirm-label">Email</span>
+          <span class="confirm-value" id="confirmEmail">-</span>
+        </div>
+        <div class="confirm-row">
+          <span class="confirm-label">Phone</span>
+          <span class="confirm-value" id="confirmPhone">-</span>
+        </div>
+        <div class="confirm-row">
+          <span class="confirm-label">Stay Type</span>
+          <span class="confirm-value" id="confirmStayType">-</span>
+        </div>
+        <div class="confirm-row">
+          <span class="confirm-label">Check-in</span>
+          <span class="confirm-value" id="confirmCheckIn">-</span>
+        </div>
+        <div class="confirm-row">
+          <span class="confirm-label">Check-out</span>
+          <span class="confirm-value" id="confirmCheckOut">-</span>
+        </div>
+        <div class="confirm-row">
+          <span class="confirm-label">Guests</span>
+          <span class="confirm-value" id="confirmGuests">-</span>
+        </div>
+        <div class="confirm-row">
+          <span class="confirm-label">Est. Total</span>
+          <span class="confirm-value confirm-value--price" id="confirmTotal">-</span>
+        </div>
+      </div>
+
+      <div class="confirm-note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="16" x2="12" y2="12" />
+          <line x1="12" y1="8" x2="12.01" y2="8" />
+        </svg>
+        <span>We'll send a confirmation email once your booking is reviewed.</span>
+      </div>
+
+      <div class="confirm-thanks">
+        <div class="confirm-thanks-icon">⛺</div>
+        <div class="confirm-thanks-text">Thank you for choosing CampDalisan!</div>
+        <div class="confirm-thanks-sub">We look forward to welcoming you to Gabaldon, Nueva Ecija.</div>
+      </div>
+
+      <button class="btn btn-primary btn-full" onclick="closeConfirmModal()">Done</button>
+    </div>
+  </div>
+
+  <!-- ─── Scripts ────────────────────────────── -->
+  <script src="/js/app.js" defer></script>
+  <script src="/js/slide.js" defer></script>
+  <script src="/js/booking.js" defer></script>
+  <script src="/js/cart.js" defer></script>
+
+</body>
+
+</html>

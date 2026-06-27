@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2D4A22">
+  <title>Order Confirmed — CampDalisan</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+
+<body>
+
+  <header class="app-header" role="banner">
+    <div class="app-header__logo" onclick="window.location.href='/'" style="cursor:pointer">
+      <div class="app-header__logo-mark"></div>
+      <span class="app-header__name">CampDalisan</span>
+    </div>
+  </header>
+
+  <main class="main-content" role="main" style="padding-top: calc(var(--safe-top) + 64px); min-height: 100vh; background: var(--mist); display: flex; align-items: center; justify-content: center;">
+     
+    <div class="confirmation-page">
+      <div class="confirmation-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+          <polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+      </div>
+      <h1 class="confirmation-title">Order Confirmed!</h1>
+      <p class="confirmation-subtitle">Thank you for your order. We've received your purchase request.</p>
+      
+      <div class="confirmation-card">
+        <div class="confirmation-row">
+          <span class="confirmation-label">Order ID</span>
+          <span class="confirmation-value" id="confirmOrderId">---</span>
+        </div>
+        <div class="confirmation-row">
+          <span class="confirmation-label">Date</span>
+          <span class="confirmation-value" id="confirmDate">---</span>
+        </div>
+        <div class="confirmation-row">
+          <span class="confirmation-label">Customer</span>
+          <span class="confirmation-value" id="confirmCustomer">-</span>
+        </div>
+        <div class="confirmation-row">
+          <span class="confirmation-label">Email</span>
+          <span class="confirmation-value" id="confirmEmail">-</span>
+        </div>
+        <div class="confirmation-row">
+          <span class="confirmation-label">Phone</span>
+          <span class="confirmation-value" id="confirmPhone">-</span>
+        </div>
+        <div class="confirmation-row">
+          <span class="confirmation-label">Status</span>
+          <span class="confirmation-status confirmation-status--pending" id="confirmStatus">Pending</span>
+        </div>
+        <div class="confirmation-row">
+          <span class="confirmation-label">Total</span>
+          <span class="confirmation-value confirmation-value--total" id="confirmTotal">₱0</span>
+        </div>
+      </div>
+
+      <div class="order-items-section" id="orderItemsSection">
+        <h3 style="color: var(--forest); margin-bottom: var(--gap-sm);">Order Items</h3>
+        <div class="order-items" id="orderItems"></div>
+      </div>
+
+      <p class="confirmation-note" id="confirmationNote">A confirmation email has been sent to your email address.</p>
+
+      <div class="confirmation-actions">
+        <button class="btn btn-primary btn-lg" onclick="window.location.href='/'">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            <polyline points="9 22 9 12 15 12 15 22"/>
+          </svg>
+          Back to Home
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const params = new URLSearchParams(window.location.search);
+      const orderId = params.get('order');
+      const orderToken = params.get('token');
+
+      if (!orderId) {
+        document.getElementById('confirmOrderId').textContent = 'N/A';
+        document.getElementById('confirmDate').textContent = 'N/A';
+        document.getElementById('confirmTotal').textContent = '₱0';
+        document.getElementById('orderItemsSection').style.display = 'none';
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/public/orders/${encodeURIComponent(orderId)}?token=${encodeURIComponent(orderToken || '')}`);
+        if (!res.ok) throw new Error('Order details could not be loaded');
+        const data = await res.json();
+        const order = data.order;
+
+        document.getElementById('confirmOrderId').textContent = order.id;
+        document.getElementById('confirmDate').textContent = order.createdAt ? new Date(order.createdAt).toLocaleDateString('en-US', {
+          weekday: 'long',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        }) : 'N/A';
+        document.getElementById('confirmCustomer').textContent = order.firstName && order.lastName ? `${order.firstName} ${order.lastName}`.trim() : '-';
+        document.getElementById('confirmEmail').textContent = order.email || '-';
+        document.getElementById('confirmPhone').textContent = order.phone || '-';
+        
+        const statusLabels = {
+          pending: 'Pending',
+          processing: 'Processing',
+          shipped: 'Shipped',
+          delivered: 'Delivered',
+          cancelled: 'Cancelled'
+        };
+        const statusEl = document.getElementById('confirmStatus');
+        statusEl.textContent = statusLabels[order.status] || order.status;
+        statusEl.className = 'confirmation-status confirmation-status--' + (order.status || 'pending');
+
+        document.getElementById('confirmTotal').textContent = `₱${(order.total || 0).toLocaleString()}`;
+
+        const itemsContainer = document.getElementById('orderItems');
+        if (order.items && order.items.length > 0) {
+          itemsContainer.innerHTML = order.items.map(item => `
+            <div class="confirmation-item">
+              <img src="${item.image || '/img/icons/campdalisanlogo.png'}" alt="${item.name || 'Product'}" onerror="this.src='/img/icons/campdalisanlogo.png'">
+              <div class="confirmation-item__info">
+                <span class="confirmation-item__name">${item.name || 'Product'}</span>
+                <span class="confirmation-item__qty">Qty: ${item.qty || 1}</span>
+              </div>
+              <span class="confirmation-item__price">₱${((item.price || 0) * (item.qty || 1)).toLocaleString()}</span>
+            </div>
+          `).join('');
+        } else {
+          document.getElementById('orderItemsSection').style.display = 'none';
+        }
+      } catch (err) {
+        document.getElementById('confirmOrderId').textContent = orderId;
+        document.getElementById('confirmDate').textContent = 'N/A';
+        document.getElementById('confirmTotal').textContent = '₱0';
+        document.getElementById('orderItemsSection').style.display = 'none';
+        document.getElementById('confirmationNote').textContent = 'Your order was placed, but its details could not be loaded. Please keep the Order ID and contact CampDalisan for assistance.';
+      }
+    });
+  </script>
+</body>
+
+</html>

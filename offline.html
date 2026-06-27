@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#2D4A22">
+  <title>Offline — CampDalisan</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --forest: #2D4A22; --clay: #C4845A; --cream: #FAF7F0;
+      --sand: #E8D5B0; --stone: #9E9882; --pebble: #D4CFC0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--forest);
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px; text-align: center;
+      background-image: radial-gradient(ellipse at 30% 20%, rgba(122,158,110,0.15), transparent 50%),
+                        radial-gradient(ellipse at 70% 80%, rgba(196,132,90,0.1), transparent 50%);
+    }
+    .card {
+      max-width: 380px; width: 100%;
+    }
+    .icon { font-size: 5rem; margin-bottom: 24px; filter: grayscale(0.2); }
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem; color: var(--cream); margin-bottom: 12px;
+    }
+    p { color: rgba(232,213,176,0.7); line-height: 1.6; margin-bottom: 32px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 14px 28px; border-radius: 16px; font-size: 0.95rem;
+      font-weight: 600; min-height: 52px; cursor: pointer; border: none;
+      background: var(--clay); color: var(--cream); font-family: inherit;
+      width: 100%; margin-bottom: 12px;
+      box-shadow: 0 4px 16px rgba(196,132,90,0.3);
+      transition: all 0.2s;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-outline {
+      background: transparent; border: 1.5px solid rgba(250,247,240,0.3);
+      color: var(--cream);
+    }
+    .divider { height: 1px; background: rgba(255,255,255,0.1); margin: 24px 0; }
+    .info { font-size: 0.82rem; color: rgba(232,213,176,0.5); }
+    .logo { color: var(--cream); font-family: 'Playfair Display', serif; font-size: 1rem; margin-bottom: 40px; opacity: 0.6; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">⛺ CampDalisan</div>
+    <div class="icon" role="img" aria-label="Offline icon">📡</div>
+    <h1>You're Offline</h1>
+    <p>Looks like you've lost your connection. Don't worry — reconnect and refresh to continue exploring CampDalisan.</p>
+
+    <button class="btn" onclick="recoverOnlineRoute()" aria-label="Clear stale offline data and try again">
+      ↻ Recover & Try Again
+    </button>
+    <button class="btn btn-outline" onclick="window.history.back()" aria-label="Go back to previous page">
+      ← Go Back
+    </button>
+
+    <div class="divider"></div>
+    <div class="info">
+      <strong style="color: rgba(232,213,176,0.6)">Want to reach us?</strong><br>
+      Call or text: <a href="tel:+639XXXXXXXXX" style="color: var(--clay)">+63 9XX XXX XXXX</a><br>
+      Gabaldon, Nueva Ecija, Philippines
+    </div>
+  </div>
+  <script>
+    async function recoverOnlineRoute() {
+      if (!navigator.onLine) return;
+      if ('serviceWorker' in navigator) {
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(registrations.map(registration => registration.unregister()));
+      }
+      if ('caches' in window) {
+        const names = await caches.keys();
+        await Promise.all(names.filter(name => name.startsWith('campdalisan-')).map(name => caches.delete(name)));
+      }
+      const recoveryRoutes = {
+        '/user/login': '/user-login.html?recovered=1',
+        '/user/register': '/register.html?recovered=1',
+        '/login': '/login.html?recovered=1'
+      };
+      window.location.replace(recoveryRoutes[window.location.pathname] || window.location.href);
+    }
+    window.addEventListener('online', recoverOnlineRoute);
+    recoverOnlineRoute().catch(() => {});
+  </script>
+</body>
+</html>

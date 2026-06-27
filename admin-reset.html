@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reset Admin Password - CampDalisan</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: linear-gradient(135deg, #CD7F32 0%, #E8A87C 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            width: 100%;
+            max-width: 400px;
+        }
+        h1 { font-size: 24px; margin-bottom: 10px; color: #1a1a1a; }
+        p { color: #666; font-size: 14px; margin-bottom: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 5px; }
+        input { width: 100%; padding: 11px; border: 1.5px solid #ddd; border-radius: 8px; font-size: 14px; }
+        input:focus { outline: none; border-color: #CD7F32; }
+        button { width: 100%; padding: 12px; background: #CD7F32; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+        button:hover { background: #b8703a; }
+        button:disabled { background: #ddd; cursor: not-allowed; }
+        .message { margin-top: 15px; padding: 12px; border-radius: 8px; display: none; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Reset Password</h1>
+        <p>Enter your new password below.</p>
+        <form id="resetForm">
+            <div class="form-group">
+                <label>New Password</label>
+                <input type="password" id="password" required minlength="8">
+            </div>
+            <div class="form-group">
+                <label>Confirm Password</label>
+                <input type="password" id="confirmPassword" required>
+            </div>
+            <button type="submit" id="submitBtn">Reset Password</button>
+        </form>
+        <div class="message" id="message"></div>
+    </div>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const token = urlParams.get('token');
+
+        if (!token) {
+            document.getElementById('message').className = 'message error';
+            document.getElementById('message').textContent = 'Invalid reset link';
+            document.getElementById('message').style.display = 'block';
+            document.getElementById('resetForm').style.display = 'none';
+        }
+
+        document.getElementById('resetForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const btn = document.getElementById('submitBtn');
+            const message = document.getElementById('message');
+
+            if (password !== confirmPassword) {
+                message.className = 'message error';
+                message.textContent = 'Passwords do not match';
+                message.style.display = 'block';
+                return;
+            }
+
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('/api/admin/reset-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ token, password })
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    message.className = 'message success';
+                    message.textContent = 'Password reset successfully! Redirecting to login...';
+                    message.style.display = 'block';
+                    setTimeout(() => window.location.href = '/login', 2000);
+                } else {
+                    message.className = 'message error';
+                    message.textContent = data.error;
+                    message.style.display = 'block';
+                    btn.disabled = false;
+                }
+            } catch (err) {
+                message.className = 'message error';
+                message.textContent = err.message;
+                message.style.display = 'block';
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

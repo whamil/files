@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Setup - CampDalisan</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: linear-gradient(135deg, #CD7F32 0%, #E8A87C 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            width: 100%;
+            max-width: 400px;
+        }
+        h1 { font-size: 24px; margin-bottom: 20px; color: #1a1a1a; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 5px; }
+        input { width: 100%; padding: 10px; border: 1.5px solid #ddd; border-radius: 8px; }
+        button { width: 100%; padding: 12px; background: #CD7F32; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+        button:hover { background: #b8703a; }
+        .result { margin-top: 15px; padding: 15px; border-radius: 8px; display: none; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Create Admin Account</h1>
+        <form id="setupForm">
+            <div class="form-group">
+                <label>Admin Email</label>
+                <input type="email" id="email" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="password" minlength="8" required>
+            </div>
+            <div class="form-group">
+                <label>Setup Token</label>
+                <input type="password" id="setupToken" required>
+            </div>
+            <button type="submit">Create Admin</button>
+        </form>
+        <div class="result" id="result"></div>
+    </div>
+    <script>
+        document.getElementById('setupForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const setupToken = document.getElementById('setupToken').value;
+            const result = document.getElementById('result');
+            
+            try {
+                const res = await fetch('/api/admin/create', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({email, password, setupToken})
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    result.className = 'result success';
+                    result.textContent = 'Admin created successfully!';
+                } else {
+                    result.className = 'result error';
+                    result.textContent = data.error;
+                }
+                result.style.display = 'block';
+            } catch (err) {
+                result.className = 'result error';
+                result.textContent = err.message;
+                result.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

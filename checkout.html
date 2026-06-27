@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2D4A22">
+  <meta name="description" content="Checkout - CampDalisan Shop">
+  <title>Checkout — CampDalisan</title>
+
+  <link rel="icon" type="image/png" href="/img/icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+
+<body>
+
+  <header class="app-header" role="banner">
+    <div class="app-header__logo" onclick="window.location.href='/'" style="cursor:pointer">
+      <div class="app-header__logo-mark"></div>
+      <span class="app-header__name">CampDalisan</span>
+    </div>
+    <nav class="app-header__actions">
+      <button class="header-btn" onclick="window.location.href='/cart.html'">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+        </svg>
+      </button>
+    </nav>
+  </header>
+
+  <main class="main-content" role="main" style="padding-top: calc(var(--safe-top) + 64px); min-height: 100vh; background: var(--mist);">
+    
+    <div class="checkout-page">
+      <div class="checkout-header">
+        <button class="checkout-back" onclick="window.location.href='/shop.html'">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+          Back to Shop
+        </button>
+        <h1 class="checkout-title">Checkout</h1>
+      </div>
+
+      <div class="checkout-content">
+        <div class="checkout-form-section">
+          <div class="checkout-card">
+            <h2 class="checkout-card__title">Customer Information</h2>
+            <form id="checkoutForm" class="checkout-form">
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">First Name *</label>
+                  <input type="text" class="form-input" id="firstName" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Last Name *</label>
+                  <input type="text" class="form-input" id="lastName" required>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Email *</label>
+                <input type="email" class="form-input" id="email" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Phone *</label>
+                <input type="tel" class="form-input" id="phone" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Shipping Address *</label>
+                <textarea class="form-input" id="address" rows="3" required></textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Order Notes (Optional)</label>
+                <textarea class="form-input" id="notes" rows="2" placeholder="Special instructions for delivery..."></textarea>
+              </div>
+            </form>
+          </div>
+
+          <div class="checkout-card">
+            <h2 class="checkout-card__title">Payment Method</h2>
+            <div class="payment-options">
+              <label class="payment-option">
+                <input type="radio" name="payment" value="cod" checked>
+                <div class="payment-option__content">
+                  <span class="payment-option__title">Cash on Delivery</span>
+                  <span class="payment-option__desc">Pay when you receive your order</span>
+                </div>
+              </label>
+              <label class="payment-option payment-option--disabled">
+                <input type="radio" name="payment" value="gcash" disabled>
+                <div class="payment-option__content">
+                  <span class="payment-option__title">GCash</span>
+                  <span class="payment-option__desc">Coming soon</span>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="checkout-summary-section">
+          <div class="checkout-summary">
+            <h2 class="checkout-summary__title">Order Summary</h2>
+            <div class="checkout-items" id="checkoutItems"></div>
+            <div class="checkout-totals">
+              <div class="checkout-row">
+                <span>Subtotal</span>
+                <span id="checkoutSubtotal">₱0</span>
+              </div>
+              <div class="checkout-row">
+                <span>Shipping</span>
+                <span>₱0</span>
+              </div>
+              <div class="checkout-row checkout-row--total">
+                <span>Total</span>
+                <span id="checkoutTotal">₱0</span>
+              </div>
+            </div>
+            <button class="btn btn-primary btn-full btn-lg" onclick="placeOrder()">
+              Place Order
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <script src="/js/cart.js" defer></script>
+  <script>
+    let checkoutCart = [];
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        await catalogReady;
+      } catch (error) {
+        showToast('Unable to refresh product availability', 'error');
+      }
+      checkoutCart = JSON.parse(localStorage.getItem('campdalisan_cart')) || [];
+      
+      if (checkoutCart.length === 0) {
+        showToast('Your cart is empty!', 'error');
+        document.getElementById('checkoutForm').style.display = 'none';
+        document.querySelector('.checkout-card:nth-child(2)').style.display = 'none';
+        document.querySelector('.checkout-summary').innerHTML = `
+          <div style="text-align: center; padding: 40px;">
+            <p style="color: var(--stone); margin-bottom: 20px;">Your cart is empty</p>
+            <button class="btn btn-primary" onclick="window.location.href='/'">Continue Shopping</button>
+          </div>
+        `;
+        return;
+      }
+      
+      renderCheckoutItems(checkoutCart);
+      const total = checkoutCart.reduce((sum, item) => sum + ((item.price || 0) * item.qty), 0);
+      document.getElementById('checkoutSubtotal').textContent = `₱${total.toLocaleString()}`;
+      document.getElementById('checkoutTotal').textContent = `₱${total.toLocaleString()}`;
+    });
+
+    function renderCheckoutItems(items) {
+      const container = document.getElementById('checkoutItems');
+      if (!items.length) {
+        container.innerHTML = '<p class="checkout-empty">No items in order</p>';
+        return;
+      }
+      
+      container.innerHTML = items.map(item => `
+        <div class="checkout-item">
+          <img src="${item.image || '/img/icons/campdalisanlogo.png'}" alt="${item.name}" onerror="this.src='/img/icons/campdalisanlogo.png'">
+          <div class="checkout-item__info">
+            <span class="checkout-item__name">${item.name}</span>
+            <span class="checkout-item__qty">Qty: ${item.qty}</span>
+          </div>
+          <span class="checkout-item__price">₱${((item.price || 0) * item.qty).toLocaleString()}</span>
+        </div>
+      `).join('');
+      
+      const subtotal = checkoutCart.reduce((sum, item) => sum + ((item.price || 0) * item.qty), 0);
+      const shipping = subtotal >= 2000 ? 0 : 150;
+      const total = subtotal + shipping;
+      
+      document.getElementById('checkoutSubtotal').textContent = `₱${subtotal.toLocaleString()}`;
+      document.querySelector('.checkout-totals .checkout-row:nth-child(2) span:last-child').textContent = `₱${shipping.toLocaleString()}`;
+      document.getElementById('checkoutTotal').textContent = `₱${total.toLocaleString()}`;
+    }
+
+    function placeOrder() {
+      const form = document.getElementById('checkoutForm');
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+
+      const customer = {
+        firstName: document.getElementById('firstName').value,
+        lastName: document.getElementById('lastName').value,
+        email: document.getElementById('email').value,
+        phone: document.getElementById('phone').value,
+        address: document.getElementById('address').value,
+        notes: document.getElementById('notes').value
+      };
+
+      const total = checkoutCart.reduce((sum, item) => sum + ((item.price || 0) * item.qty), 0);
+      const paymentMethod = document.querySelector('input[name="payment"]:checked').value;
+
+      const btn = document.querySelector('.checkout-summary .btn-primary');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Placing order...';
+      }
+
+      fetch('/api/public/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: checkoutCart.map(item => ({
+            productId: item.productId,
+            name: item.name,
+            price: item.price,
+            qty: item.qty,
+            image: item.image
+          })),
+          email: customer.email,
+          customer: customer,
+          paymentMethod
+        })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          localStorage.setItem('campdalisan_cart', JSON.stringify([]));
+          checkoutCart = [];
+          showToast('Order placed successfully!', 'success');
+          setTimeout(() => {
+            window.location.href = '/order-confirmation.html?order=' + encodeURIComponent(data.order.id) + '&token=' + encodeURIComponent(data.order.publicToken);
+          }, 1000);
+        } else {
+          showToast(data.error || 'Checkout failed', 'error');
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Place Order';
+          }
+        }
+      })
+      .catch(err => {
+        showToast('Checkout error: ' + err.message, 'error');
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Place Order';
+        }
+      });
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+
+      const toast = document.createElement('div');
+      toast.className = `toast toast--${type}`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => toast.classList.add('show'), 10);
+      setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 300);
+      }, 2500);
+    }
+  </script>
+</body>
+
+</html>
