@@ -465,9 +465,10 @@
               <div class="empty-state__icon" aria-hidden="true">🛒</div>
               <h3 class="empty-state__title">No orders found</h3>
               <p class="empty-state__desc">Customer orders will appear here after checkout.</p>
-</div>
-         </div>
-       </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <!-- Users Page -->
       <div id="usersPage" class="admin-page" style="display: none;">
@@ -508,7 +509,7 @@
         <div class="admin-page-header">
           <div>
             <h1 class="admin-page-title">Settings</h1>
-            <div class="admin-page-sub">Dashboard preferences saved in this browser only; public booking rules remain server-controlled</div>
+            <div class="admin-page-sub">Manage dashboard preferences, public features, integrations, and accounts</div>
           </div>
         </div>
         <div class="settings-grid">
@@ -575,6 +576,67 @@
                   <span class="form-toggle__label">New booking alerts</span>
                 </label>
               </div>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <h3 class="settings-card__title">Public Shopping</h3>
+            <div class="settings-form">
+              <div class="form-group">
+                <label class="form-toggle">
+                  <input type="checkbox" id="settingShoppingEnabled" checked>
+                  <span class="form-toggle__slider"></span>
+                  <span class="form-toggle__label">Enable shopping features</span>
+                </label>
+              </div>
+              <div class="form-group">
+                <label class="form-toggle">
+                  <input type="checkbox" id="settingShopifyListingThemeEnabled">
+                  <span class="form-toggle__slider"></span>
+                  <span class="form-toggle__label">Use Shopify-style product listing</span>
+                </label>
+              </div>
+              <p class="settings-help">When disabled, public shop, cart, checkout, products, and ordering are unavailable. Existing orders and admin inventory remain accessible.</p>
+              <div class="settings-sync-status is-connected" id="shoppingFeatureStatus" aria-live="polite">Shopping is enabled</div>
+              <div class="settings-sync-status" id="shopifyListingThemeStatus" aria-live="polite">Classic product listing is active</div>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <h3 class="settings-card__title">Partner Overlay Ads</h3>
+            <form class="settings-form" id="overlayAdForm">
+              <div class="form-group">
+                <label class="form-label" for="settingOverlayPartnerName">Partner name</label>
+                <input class="form-input" id="settingOverlayPartnerName" maxlength="80" placeholder="Trail Partner">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="settingOverlayLogoFile">Import partner logo</label>
+                <input class="form-input" id="settingOverlayLogoFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="settingOverlayDestinationUrl">Partner destination URL</label>
+                <input class="form-input" id="settingOverlayDestinationUrl" type="url" placeholder="https://partner.example">
+              </div>
+              <button class="btn btn-primary btn-sm" type="submit">Add partner overlay</button>
+              <p class="settings-help">Import a PNG, JPEG, WebP, or GIF under 2 MB. Each visit shows one non-blocking partner overlay that fades away automatically.</p>
+            </form>
+            <div class="settings-account-list" id="overlayAdList" aria-live="polite"></div>
+          </div>
+
+          <div class="settings-card settings-card--wide">
+            <h3 class="settings-card__title">Google Sheets Sync</h3>
+            <form id="googleSheetsConnectForm" class="settings-inline-form">
+              <div class="form-group">
+                <label class="form-label" for="googleSheetsSpreadsheetId">Spreadsheet URL or ID</label>
+                <input class="form-input" id="googleSheetsSpreadsheetId" required placeholder="https://docs.google.com/spreadsheets/d/…">
+              </div>
+              <button class="btn btn-primary" id="googleSheetsConnectBtn" type="submit">Connect &amp; Sync</button>
+            </form>
+            <p class="settings-help">Connects the <strong>campdalisan_bookings</strong> spreadsheet and keeps its Bookings tab synchronized. Share the spreadsheet with the configured Google service account first.</p>
+            <div class="settings-sync-status" id="googleSheetsStatus" aria-live="polite">Checking connection…</div>
+            <div class="settings-sync-actions">
+              <button class="btn btn-ghost btn-sm" id="googleSheetsSyncBtn" type="button">Sync now</button>
+              <button class="btn btn-danger btn-sm" id="googleSheetsDisconnectBtn" type="button">Disconnect</button>
             </div>
           </div>
 
@@ -655,8 +717,9 @@
           </div>
           <div class="form-row">
             <div class="form-group"><label class="form-label" for="productStock">Stock *</label><input class="form-input" id="productStock" type="number" min="0" step="1" required></div>
-            <div class="form-group"><label class="form-label" for="productImage">Image path</label><input class="form-input" id="productImage" placeholder="/img/shop/product.jpg"></div>
+            <div class="form-group"><label class="form-label" for="productImage">Image path / URL</label><input class="form-input" id="productImage" placeholder="/img/products/product.jpg or https://…"></div>
           </div>
+          <div class="form-group"><label class="form-label" for="productImageFile">Import image from local drive</label><input class="form-input" id="productImageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><small class="settings-help">Optional. Imported image replaces the path above. PNG, JPEG, WebP, or GIF; maximum 2 MB.</small></div>
           <div class="form-group"><label class="form-label" for="productDescription">Description</label><textarea class="form-input" id="productDescription" rows="3"></textarea></div>
           <div class="form-row">
             <div class="form-group"><label class="form-label" for="productBadge">Badge</label><input class="form-input" id="productBadge" placeholder="New, Sale, Best Seller"></div>
@@ -770,6 +833,19 @@
   <div class="toast-container" id="toastContainer" role="status" aria-live="polite" aria-atomic="false"></div>
 
   <script src="/js/admin.js" defer></script>
+    <!--Start of Tawk.to Script-->
+    <script type="text/javascript">
+    var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
+    (function(){
+    var s1=document.createElement("script"),s0=document.getElementsByTagName("script")[0];
+    s1.async=true;
+    s1.src='https://embed.tawk.to/6a449e5a854f801d4378b482/1jse0l4p2';
+    s1.charset="UTF-8";
+    s1.setAttribute('crossorigin','*');
+    s0.parentNode.insertBefore(s1,s0);
+    })();
+    </script>
+    <!--End of Tawk.to Script-->
 </body>
 
 </html>

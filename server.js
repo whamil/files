@@ -1,6 +1,7 @@
 require('dotenv').config({ quiet: true });
 const express = require('express');
 const path = require('path');
+const fs = require('fs');
 const passport = require('passport');
 const LocalStrategy = require('passport-local').Strategy;
 const session = require('express-session');
@@ -9,13 +10,16 @@ const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 const { v4: uuidv4 } = require('uuid');
 const { ACCOMMODATION_RATES, calculateAccommodationPrice } = require('./accommodation-pricing');
+const { WORKBOOK_NAME, spreadsheetIdFrom, inspectSpreadsheet, syncBookings } = require('./google-sheets');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const APP_BASE_URL = (process.env.APP_BASE_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+const OFFICIAL_LOGO_PATH = path.join(__dirname, 'img', 'campdalisanlogo.png');
+const OFFICIAL_LOGO_CID = 'campdalisan-official-logo';
 
-let UserDB, AdminDB, BookingDB, ProductDB, OrderDB;
+let UserDB, AdminDB, BookingDB, ProductDB, CartDB, OrderDB, SettingsDB, SessionDB;
 
 async function initApp() {
     const dbModule = require('./db');
@@ -24,7 +28,10 @@ async function initApp() {
     AdminDB = dbModule.AdminDB;
     BookingDB = dbModule.BookingDB;
     ProductDB = dbModule.ProductDB;
+    CartDB = dbModule.CartDB;
     OrderDB = dbModule.OrderDB;
+    SettingsDB = dbModule.SettingsDB;
+    SessionDB = dbModule.SessionDB;
     
     if (await AdminDB.getAdminCount() === 0) {
         console.warn('No admin exists. Configure ADMIN_SETUP_TOKEN and use /admin-setup once.');
@@ -33,14 +40,113 @@ async function initApp() {
 
 // ─── Input Validation & Sanitization ───────
 
-const sanitizeString = (str) => {
+const sanitizeString = (str, maxLength = 500) => {
     if (typeof str !== 'string') return '';
-    return str.trim().replace(/[<>'"]/g, '');
+    return str.trim().replace(/[<>'"]/g, '').slice(0, maxLength);
 };
 
 const sanitizeEmail = (email) => {
     if (typeof email !== 'string') return '';
-    return email.trim().toLowerCase();
+    return email.trim().toLowerCase().slice(0, 254);
+};
+
+// Deliberately conservative: addresses are later interpolated into transactional
+// email HTML, and accepting control characters or markup is never useful here.
+const isValidEmail = email => typeof email === 'string' &&
+    email.length <= 254 &&
+    /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i.test(email);
+
+const escapeHtml = value => String(value ?? '').replace(/[&<>'"]/g, character => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+}[character]));
+
+const sanitizeProductImage = value => {
+    const image = typeof value === 'string' ? value.trim() : '';
+    // Product images can be local assets or HTTPS URLs; reject executable and
+    // opaque URL schemes such as javascript: and data:.
+    if (image.startsWith('/img/') && !image.includes('..')) return image.slice(0, 500);
+    try {
+        const url = new URL(image);
+        return url.protocol === 'https:' ? url.toString().slice(0, 500) : '';
+    } catch {
+        return '';
+    }
+};
+
+const sanitizeHttpsUrl = value => {
+    if (typeof value !== 'string' || !value.trim()) return '';
+    try {
+        const url = new URL(value.trim());
+        return url.protocol === 'https:' ? url.toString().slice(0, 500) : '';
+    } catch {
+        return '';
+    }
+};
+
+const PARTNER_LOGO_DIR = path.join(__dirname, 'img', 'partners');
+const PRODUCT_IMAGE_DIR = path.join(__dirname, 'img', 'products');
+const MAX_PARTNER_LOGO_BYTES = 2 * 1024 * 1024;
+
+const savePartnerLogo = dataUrl => {
+    const match = typeof dataUrl === 'string' && dataUrl.match(/^data:image\/(png|jpeg|webp|gif);base64,([a-z0-9+/=]+)$/i);
+    if (!match) throw new Error('Upload a PNG, JPEG, WebP, or GIF logo');
+    const image = Buffer.from(match[2], 'base64');
+    if (!image.length || image.length > MAX_PARTNER_LOGO_BYTES) throw new Error('Partner logo must be smaller than 2 MB');
+    const signatures = {
+        png: '89504e470d0a1a0a', jpeg: 'ffd8ff', gif: '47494638', webp: '52494646'
+    };
+    const extension = match[1].toLowerCase() === 'jpeg' ? 'jpg' : match[1].toLowerCase();
+    if (!image.subarray(0, signatures[match[1].toLowerCase()].length / 2).equals(Buffer.from(signatures[match[1].toLowerCase()], 'hex'))) {
+        throw new Error('Partner logo file does not match its declared image type');
+    }
+    fs.mkdirSync(PARTNER_LOGO_DIR, { recursive: true });
+    const filename = `${crypto.randomUUID()}.${extension}`;
+    fs.writeFileSync(path.join(PARTNER_LOGO_DIR, filename), image, { flag: 'wx' });
+    return `/img/partners/${filename}`;
+};
+
+const removePartnerLogo = logoUrl => {
+    if (typeof logoUrl !== 'string' || !logoUrl.startsWith('/img/partners/')) return;
+    const filename = path.basename(logoUrl);
+    const filePath = path.join(PARTNER_LOGO_DIR, filename);
+    if (filePath.startsWith(`${PARTNER_LOGO_DIR}${path.sep}`) && fs.existsSync(filePath)) fs.unlinkSync(filePath);
+};
+
+const saveProductImage = dataUrl => {
+    const match = typeof dataUrl === 'string' && dataUrl.match(/^data:image\/(png|jpeg|webp|gif);base64,([a-z0-9+/=]+)$/i);
+    if (!match) throw new Error('Upload a PNG, JPEG, WebP, or GIF product image');
+    const image = Buffer.from(match[2], 'base64');
+    if (!image.length || image.length > MAX_PARTNER_LOGO_BYTES) throw new Error('Product image must be smaller than 2 MB');
+    const signatures = { png: '89504e470d0a1a0a', jpeg: 'ffd8ff', gif: '47494638', webp: '52494646' };
+    const mime = match[1].toLowerCase();
+    if (!image.subarray(0, signatures[mime].length / 2).equals(Buffer.from(signatures[mime], 'hex'))) {
+        throw new Error('Product image file does not match its declared image type');
+    }
+    fs.mkdirSync(PRODUCT_IMAGE_DIR, { recursive: true });
+    const filename = `${crypto.randomUUID()}.${mime === 'jpeg' ? 'jpg' : mime}`;
+    fs.writeFileSync(path.join(PRODUCT_IMAGE_DIR, filename), image, { flag: 'wx' });
+    return `/img/products/${filename}`;
+};
+
+const removeProductImage = imageUrl => {
+    if (typeof imageUrl !== 'string' || !imageUrl.startsWith('/img/products/')) return;
+    const filePath = path.join(PRODUCT_IMAGE_DIR, path.basename(imageUrl));
+    if (filePath.startsWith(`${PRODUCT_IMAGE_DIR}${path.sep}`) && fs.existsSync(filePath)) fs.unlinkSync(filePath);
+};
+
+const getOverlayAds = () => {
+    try {
+        const stored = JSON.parse(SettingsDB?.get('overlayAds') || '[]');
+        const records = Array.isArray(stored) ? stored : [];
+        return records.map(ad => ({
+            id: typeof ad.id === 'string' ? ad.id : '',
+            partnerName: sanitizeString(ad.partnerName, 80) || 'Featured partner',
+            logoUrl: sanitizeProductImage(ad.logoUrl),
+            destinationUrl: sanitizeHttpsUrl(ad.destinationUrl)
+        })).filter(ad => ad.id && ad.logoUrl && ad.destinationUrl);
+    } catch {
+        return [];
+    }
 };
 
 const validateProductInput = data => {
@@ -48,7 +154,7 @@ const validateProductInput = data => {
         name: sanitizeString(data.name),
         category: sanitizeString(data.category).toLowerCase(),
         price: Number.parseInt(data.price, 10),
-        image: sanitizeString(data.image) || '/img/icons/campdalisanlogo.png',
+        image: sanitizeProductImage(data.image) || '/img/icons/campdalisanlogo.png',
         description: sanitizeString(data.description),
         badge: sanitizeString(data.badge) || null,
         badgeColor: sanitizeString(data.badgeColor) || null,
@@ -84,7 +190,7 @@ const validateBookingInput = (data) => {
     if (!data.name || data.name.trim().length < 2) {
         errors.push('Name must be at least 2 characters');
     }
-    if (!data.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
+    if (!isValidEmail(data.email)) {
         errors.push('Valid email required');
     }
     if (!data.phone || data.phone.trim().length < 7) {
@@ -187,12 +293,65 @@ passport.deserializeUser(async (obj, done) => {
 if (IS_PRODUCTION && !process.env.SESSION_SECRET) {
     throw new Error('SESSION_SECRET is required in production');
 }
+
+async function syncConfiguredBookings() {
+    const spreadsheetId = SettingsDB.get('googleSheetsSpreadsheetId');
+    if (!spreadsheetId) return null;
+    const result = await syncBookings(spreadsheetId, await BookingDB.getAll());
+    SettingsDB.set('googleSheetsLastSync', result.syncedAt);
+    return result;
+}
+
+function queueBookingsSync() {
+    syncConfiguredBookings().catch(error => console.error('Google Sheets background sync failed:', error.message));
+}
+
+function isShoppingEnabled() {
+    return SettingsDB?.get('shoppingEnabled') !== 'false';
+}
+
+function isShopifyListingThemeEnabled() {
+    return SettingsDB?.get('shopifyListingThemeEnabled') === 'true';
+}
+
+class PersistentSessionStore extends session.Store {
+    get(sid, callback) {
+        try { callback(null, SessionDB.get(sid)); } catch (error) { callback(error); }
+    }
+    set(sid, data, callback = () => {}) {
+        try {
+            const expiresAt = data.cookie?.expires
+                ? new Date(data.cookie.expires).getTime()
+                : Date.now() + 24 * 60 * 60 * 1000;
+            SessionDB.set(sid, data, expiresAt);
+            callback(null);
+        } catch (error) { callback(error); }
+    }
+    destroy(sid, callback = () => {}) {
+        try { SessionDB.destroy(sid); callback(null); } catch (error) { callback(error); }
+    }
+}
+
 if (IS_PRODUCTION) app.set('trust proxy', 1);
 app.disable('x-powered-by');
-app.use(express.json({ limit: '100kb' }));
+app.use((req, res, next) => {
+    res.set({
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=()'
+    });
+    if (IS_PRODUCTION) res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    next();
+});
+// Partner logo imports are base64-encoded JSON; the server still verifies the
+// decoded file is an allowed image and at most 2 MB before saving it.
+app.use(express.json({ limit: '3mb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 app.use(session({
     secret: process.env.SESSION_SECRET || uuidv4(),
+    name: 'campdalisan.sid',
+    store: new PersistentSessionStore(),
     resave: false,
     saveUninitialized: false,
     cookie: { 
@@ -221,15 +380,65 @@ const rateLimit = (limit, windowMs) => (req, res, next) => {
 };
 
 // Serve only browser assets. Never expose the database, source, package files, or env files.
+const staticOptions = {
+    dotfiles: 'deny', fallthrough: true, etag: true,
+    maxAge: IS_PRODUCTION ? '1d' : 0
+};
 for (const directory of ['css', 'js', 'vid']) {
-    app.use(`/${directory}`, express.static(path.join(__dirname, directory), { dotfiles: 'deny', fallthrough: true }));
+    app.use(`/${directory}`, express.static(path.join(__dirname, directory), staticOptions));
 }
-app.use('/img', express.static(path.join(__dirname, 'img'), { dotfiles: 'deny', fallthrough: true }));
+app.use('/img', express.static(path.join(__dirname, 'img'), staticOptions));
 // Product images are admin-configurable; always provide a valid visual fallback for missing files.
 app.use('/img', (req, res) => {
     res.set('Cache-Control', 'public, max-age=300');
-    res.sendFile(path.join(__dirname, 'img', 'icons', 'campdalisanlogo.png'));
+    res.sendFile(OFFICIAL_LOGO_PATH);
 });
+
+const sendOfficialEmail = mailOptions => {
+    const logoHtml = `<div style="text-align:center;margin:0 0 20px"><img src="cid:${OFFICIAL_LOGO_CID}" alt="CampDalisan" width="120" style="display:inline-block;width:120px;max-width:40%;height:auto"></div>`;
+    const html = mailOptions.html
+        ? (/<body[^>]*>/i.test(mailOptions.html)
+            ? mailOptions.html.replace(/(<body[^>]*>)/i, `$1${logoHtml}`)
+            : `${logoHtml}${mailOptions.html}`)
+        : undefined;
+    return emailTransporter.sendMail({
+        ...mailOptions,
+        html,
+        attachments: [
+            ...(mailOptions.attachments || []),
+            { filename: 'campdalisanlogo.png', path: OFFICIAL_LOGO_PATH, cid: OFFICIAL_LOGO_CID }
+        ]
+    });
+};
+
+const sendOrderStatusNotification = async order => {
+    if (!emailIsConfigured) throw new Error('Email delivery is not configured');
+    const details = {
+        processing: ['Processing', 'We are preparing your order.'],
+        shipped: ['Shipped', 'Your order is on its way.'],
+        delivered: ['Delivered', 'Your order has been marked as delivered.'],
+        cancelled: ['Cancelled', 'Your order has been cancelled.']
+    }[order.status];
+    if (!details) return false;
+    const [label, message] = details;
+    const customerName = `${order.firstName || ''} ${order.lastName || ''}`.trim() || 'there';
+    const items = Array.isArray(order.items) ? order.items : [];
+    const itemRows = items.map(item => `<tr>
+        <td style="padding:8px 0;border-bottom:1px solid #eee">${escapeHtml(item.name || 'Product')}</td>
+        <td style="padding:8px;text-align:center;border-bottom:1px solid #eee">${Number(item.qty) || 1}</td>
+        <td style="padding:8px 0;text-align:right;border-bottom:1px solid #eee">₱${(Number(item.price || 0) * (Number(item.qty) || 1)).toLocaleString()}</td>
+    </tr>`).join('') || '<tr><td colspan="3" style="padding:8px 0">Order items unavailable</td></tr>';
+    const textItems = items.map(item => `- ${item.name || 'Product'} × ${Number(item.qty) || 1}: ₱${(Number(item.price || 0) * (Number(item.qty) || 1)).toLocaleString()}`).join('\n');
+    const summaryText = `${message}\n\nOrder ID: ${order.id}\nCustomer: ${customerName}\nEmail: ${order.email}\nPhone: ${order.phone || '-'}\nAddress: ${order.address || '-'}\n\nItems:\n${textItems}\n\nSubtotal: ₱${Number(order.subtotal || 0).toLocaleString()}\nShipping: ₱${Number(order.shipping || 0).toLocaleString()}\nTotal: ₱${Number(order.total || 0).toLocaleString()}\n\nThank You for Your Order!`;
+    await sendOfficialEmail({
+        from: `CampDalisan <${process.env.EMAIL_USER}>`,
+        to: order.email,
+        subject: `Your CampDalisan order ${order.id} is ${label}`,
+        text: summaryText,
+        html: `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#2d3428;max-width:560px;margin:auto;padding:24px;background:#faf7f0"><div style="background:#fff;padding:28px;border-radius:12px"><h1 style="color:#2d4a22;margin-top:0">Order ${escapeHtml(label)}</h1><p>Hello ${escapeHtml(customerName)},</p><p>${escapeHtml(message)}</p><h2 style="color:#2d4a22;font-size:18px;border-bottom:2px solid #2d4a22;padding-bottom:8px">Order details</h2><table style="width:100%;border-collapse:collapse"><tr><td>Order ID</td><td style="text-align:right;font-family:monospace">${escapeHtml(order.id)}</td></tr><tr><td>Customer</td><td style="text-align:right">${escapeHtml(customerName)}</td></tr><tr><td>Email</td><td style="text-align:right">${escapeHtml(order.email)}</td></tr><tr><td>Phone</td><td style="text-align:right">${escapeHtml(order.phone || '-')}</td></tr><tr><td>Delivery address</td><td style="text-align:right">${escapeHtml(order.address || '-')}</td></tr></table><h2 style="color:#2d4a22;font-size:18px;border-bottom:2px solid #2d4a22;padding-bottom:8px">Items</h2><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Product</th><th>Qty</th><th style="text-align:right">Price</th></tr></thead><tbody>${itemRows}</tbody></table><table style="width:100%;margin-top:18px"><tr><td>Subtotal</td><td style="text-align:right">₱${Number(order.subtotal || 0).toLocaleString()}</td></tr><tr><td>Shipping</td><td style="text-align:right">₱${Number(order.shipping || 0).toLocaleString()}</td></tr><tr><td style="font-weight:700;color:#2d4a22">Total</td><td style="text-align:right;font-weight:700;color:#2d4a22">₱${Number(order.total || 0).toLocaleString()}</td></tr></table><div style="margin-top:24px;padding:18px;text-align:center;background:#2d4a22;color:#fff;border-radius:8px"><strong style="font-size:18px">Thank You for Your Order!</strong><p style="margin:6px 0 0">We appreciate your support and look forward to serving you again.</p></div></div></div>`
+    });
+    return true;
+};
 app.get('/sw.js', (req, res) => {
     res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.sendFile(path.join(__dirname, 'sw.js'));
@@ -252,14 +461,14 @@ const sendVerificationEmail = async (user) => {
     await UserDB.saveVerificationToken(user.id, tokenHash, expiresAt);
 
     const verificationLink = `${APP_BASE_URL}/api/user/verify-email?token=${encodeURIComponent(rawToken)}`;
-    await emailTransporter.sendMail({
+    await sendOfficialEmail({
         from: `CampDalisan <${process.env.EMAIL_USER}>`,
         to: user.email,
         subject: 'Verify your CampDalisan account',
         text: `Welcome to CampDalisan, ${user.firstName}. Verify your email within 24 hours: ${verificationLink}`,
         html: `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#2d3428;max-width:560px;margin:auto">
             <h1 style="color:#2d4a22">Welcome to CampDalisan</h1>
-            <p>Hello ${user.firstName},</p>
+            <p>Hello ${escapeHtml(user.firstName)},</p>
             <p>Please verify your email address before signing in. This link expires in 24 hours.</p>
             <p><a href="${verificationLink}" style="display:inline-block;padding:12px 20px;background:#2d4a22;color:#fff;text-decoration:none;border-radius:8px">Verify email address</a></p>
             <p style="font-size:12px;color:#666">If you did not create this account, you can ignore this message.</p>
@@ -268,11 +477,6 @@ const sendVerificationEmail = async (user) => {
 };
 
 // ─── Auth Middleware ────────────────────────
-const requireAuth = (req, res, next) => {
-    if (req.isAuthenticated()) return next();
-    res.redirect('/login');
-};
-
 const requireAdmin = (req, res, next) => {
     if (req.isAuthenticated() && req.user.type === 'admin') return next();
     if (req.path.startsWith('/api/')) return res.status(401).json({ error: 'Admin authentication required' });
@@ -287,8 +491,21 @@ const requireUser = (req, res, next) => {
 
 // ─── Routes ─────────────────────────────────
 
+app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
+app.get('/api/features', (req, res) => res.json({
+    shoppingEnabled: isShoppingEnabled(),
+    shopifyListingThemeEnabled: isShopifyListingThemeEnabled(),
+    overlayAds: getOverlayAds()
+}));
+
 // Public pages
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+for (const page of ['shop.html', 'cart.html', 'checkout.html']) {
+    app.get(`/${page}`, (req, res, next) => {
+        if (isShoppingEnabled()) return next();
+        res.status(503).send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shopping Unavailable — CampDalisan</title></head><body style="font-family:sans-serif;text-align:center;padding:4rem;background:#faf7f0;color:#2d4a22"><img src="/img/campdalisanlogo.png" alt="CampDalisan" width="100"><h1>Shopping is temporarily unavailable</h1><p>Please check back later.</p><p><a href="/">Return home</a></p></body></html>`);
+    });
+}
 for (const page of ['index.html', 'shop.html', 'cart.html', 'checkout.html', 'order-confirmation.html', 'offline.html', 'user-login.html', 'register.html', 'login.html']) {
     app.get(`/${page}`, (req, res) => res.sendFile(path.join(__dirname, page)));
 }
@@ -298,9 +515,11 @@ const sendAuthPage = filename => (req, res) => {
 };
 app.get('/user/register', sendAuthPage('register.html'));
 app.get('/user/login', sendAuthPage('user-login.html'));
+app.get('/user/reset', sendAuthPage('user-reset.html'));
 app.get('/user/dashboard', requireUser, (req, res) => res.sendFile(path.join(__dirname, 'user-dashboard.html')));
 
 app.get('/api/products', (req, res) => {
+    if (!isShoppingEnabled()) return res.status(503).json({ error: 'Shopping is temporarily unavailable' });
     res.json({ products: ProductDB.getAll(false) });
 });
 
@@ -364,7 +583,7 @@ app.post('/api/admin/create', async (req, res) => {
         return res.status(403).json({ error: 'Invalid admin setup token' });
     }
     if (await AdminDB.getAdminCount() > 0) return res.status(403).json({ error: 'Admin setup is already complete' });
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sanitizeEmail(email)) || !isStrongEnoughPassword(password)) {
+    if (!isValidEmail(sanitizeEmail(email)) || !isStrongEnoughPassword(password)) {
         return res.status(400).json({ error: 'Valid email and password of at least 8 characters required' });
     }
     
@@ -403,11 +622,11 @@ app.post('/api/admin/reset-request', rateLimit(5, 15 * 60 * 1000), async (req, r
             from: process.env.EMAIL_USER,
             to: admin.email,
             subject: 'CampDalisan Admin Password Reset',
-            html: `<p>Click <a href="${resetLink}">here</a> to reset your admin password.</p>`
+        html: `<p>Click <a href="${escapeHtml(resetLink)}">here</a> to reset your admin password.</p>`
         };
         
         try {
-            await emailTransporter.sendMail(mailOptions);
+            await sendOfficialEmail(mailOptions);
             res.json({ success: true, message: 'If the account exists, a reset link has been sent' });
         } catch (mailErr) {
             console.error('Admin reset email failed:', mailErr.message);
@@ -426,6 +645,7 @@ app.post('/api/admin/reset-password', async (req, res) => {
     const { token, password } = req.body;
     
     try {
+        if (typeof token !== 'string' || !/^[a-f0-9]{64}$/i.test(token)) return res.status(400).json({ error: 'Invalid or expired token' });
         if (!isStrongEnoughPassword(password)) return res.status(400).json({ error: 'Password must be 8-128 characters' });
         const admin = await AdminDB.verifyResetToken(token);
         if (!admin) {
@@ -449,7 +669,7 @@ app.post('/api/user/register', rateLimit(5, 15 * 60 * 1000), async (req, res) =>
     const phone = sanitizeString(req.body.phone);
     const password = req.body.password;
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || firstName.length < 2 || lastName.length < 2 || !isStrongEnoughPassword(password)) {
+    if (!isValidEmail(email) || firstName.length < 2 || lastName.length < 2 || !isStrongEnoughPassword(password)) {
         return res.status(400).json({ error: 'Valid name, email, and password of at least 8 characters required' });
     }
     if (!emailIsConfigured) {
@@ -491,7 +711,7 @@ app.post('/api/user/register', rateLimit(5, 15 * 60 * 1000), async (req, res) =>
 app.post('/api/user/resend-verification', rateLimit(3, 15 * 60 * 1000), async (req, res) => {
     const email = sanitizeEmail(req.body.email);
     const genericMessage = 'If that address has an unverified account, a new verification email has been sent.';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!isValidEmail(email)) {
         return res.status(400).json({ error: 'Enter a valid email address' });
     }
 
@@ -506,11 +726,48 @@ app.post('/api/user/resend-verification', rateLimit(3, 15 * 60 * 1000), async (r
     }
 });
 
+app.post('/api/user/reset-request', rateLimit(3, 15 * 60 * 1000), async (req, res) => {
+    const email = sanitizeEmail(req.body.email);
+    const message = 'If that email has an account, a password reset link has been sent.';
+    if (!isValidEmail(email)) {
+        return res.status(400).json({ error: 'Enter a valid email address' });
+    }
+    try {
+        const user = await UserDB.getByEmail(email);
+        if (!user) return res.json({ success: true, message });
+        if (!emailIsConfigured) return res.status(503).json({ error: 'Email delivery is not configured' });
+        const rawToken = crypto.randomBytes(32).toString('hex');
+        const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+        UserDB.saveResetToken(user.id, tokenHash, Math.floor(Date.now() / 1000) + 3600);
+        const resetLink = `${APP_BASE_URL}/user/reset?token=${encodeURIComponent(rawToken)}`;
+        await sendOfficialEmail({
+            from: `CampDalisan <${process.env.EMAIL_USER}>`, to: user.email,
+            subject: 'Reset your CampDalisan password',
+            text: `Reset your CampDalisan password within one hour: ${resetLink}`,
+            html: `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#2d3428;max-width:560px;margin:auto"><h1 style="color:#2d4a22">Reset your password</h1><p>Hello ${escapeHtml(user.firstName)},</p><p>This link expires in one hour.</p><p><a href="${escapeHtml(resetLink)}" style="display:inline-block;padding:12px 20px;background:#2d4a22;color:#fff;text-decoration:none;border-radius:8px">Choose a new password</a></p><p style="font-size:12px;color:#666">Ignore this message if you did not request a password reset.</p></div>`
+        });
+        res.json({ success: true, message });
+    } catch (err) {
+        console.error('User password reset request failed:', err.message);
+        res.status(503).json({ error: 'Unable to send the password reset email' });
+    }
+});
+
+app.post('/api/user/reset-password', rateLimit(5, 15 * 60 * 1000), (req, res) => {
+    const token = typeof req.body.token === 'string' ? req.body.token : '';
+    if (!/^[a-f0-9]{64}$/i.test(token)) return res.status(400).json({ error: 'Invalid or expired reset link' });
+    if (!isStrongEnoughPassword(req.body.password)) return res.status(400).json({ error: 'Password must be 8-128 characters' });
+    const updated = UserDB.resetPasswordByToken(token, req.body.password);
+    if (!updated) return res.status(400).json({ error: 'Invalid or expired reset link' });
+    res.json({ success: true, message: 'Password updated. You can now sign in.' });
+});
+
 app.get('/api/user/verify-email', async (req, res) => {
     try {
         const token = typeof req.query.token === 'string' ? req.query.token : '';
         if (!/^[a-f0-9]{64}$/i.test(token)) return res.redirect('/verify-email.html?status=invalid');
         const user = await UserDB.verifyEmailByToken(token);
+        if (user) UserDB.linkHistoryByEmail(user.id, user.email);
         res.redirect(`/verify-email.html?status=${user ? 'success' : 'invalid'}`);
     } catch (err) {
         res.redirect('/verify-email.html?status=error');
@@ -523,7 +780,21 @@ app.post('/api/user/login', rateLimit(10, 15 * 60 * 1000), (req, res, next) => {
     passport.authenticate('local', (err, user, info) => {
         if (err) return next(err);
         if (!user) return res.status(401).json({ message: info?.message || 'Invalid email or password' });
-        req.login(user, loginErr => loginErr ? next(loginErr) : res.json({ success: true, user: publicUser(user) }));
+        req.login(user, loginErr => {
+            if (loginErr) return next(loginErr);
+            try {
+                const linked = UserDB.linkHistoryByEmail(user.id, user.email);
+                const response = { success: true, user: publicUser(user), linked, shoppingEnabled: isShoppingEnabled() };
+                if (response.shoppingEnabled) {
+                    const guestCart = typeof req.body.cart === 'string' ? JSON.parse(req.body.cart) : req.body.cart;
+                    response.cart = CartDB.merge(user.id, Array.isArray(guestCart) ? guestCart.slice(0, 50) : []);
+                }
+                res.json(response);
+            } catch (cartError) {
+                console.error('Cart merge during login failed:', cartError.message);
+                res.json({ success: true, user: publicUser(user), shoppingEnabled: isShoppingEnabled() });
+            }
+        });
     })(req, res, next);
 });
 
@@ -532,6 +803,17 @@ app.get('/api/user', (req, res) => {
     res.json(publicUser(req.user));
 });
 app.get('/api/user/profile', requireUser, (req, res) => res.json(publicUser(req.user)));
+app.get('/api/user/cart', requireUser, (req, res) => {
+    if (!isShoppingEnabled()) return res.status(503).json({ error: 'Shopping is temporarily unavailable' });
+    res.json({ cart: CartDB.getByUserId(req.user.id) });
+});
+app.put('/api/user/cart', requireUser, (req, res) => {
+    if (!isShoppingEnabled()) return res.status(503).json({ error: 'Shopping is temporarily unavailable' });
+    if (!Array.isArray(req.body.items) || req.body.items.length > 50) {
+        return res.status(400).json({ error: 'Cart items must be an array of at most 50 items' });
+    }
+    res.json({ success: true, cart: CartDB.replace(req.user.id, req.body.items) });
+});
 app.put('/api/user/profile', requireUser, async (req, res) => {
     const firstName = sanitizeString(req.body.firstName);
     const lastName = sanitizeString(req.body.lastName);
@@ -554,8 +836,19 @@ app.get('/logout', (req, res) => logout(req, res, '/login'));
 
 app.get('/api/user/bookings', requireUser, async (req, res) => {
     try {
+        // Pick up any guest bookings made with this verified account email.
+        UserDB.linkHistoryByEmail(req.user.id, req.user.email);
         const bookings = await BookingDB.getByUserId(req.user.id);
         res.json({ bookings });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+app.get('/api/user/orders', requireUser, (req, res) => {
+    try {
+        UserDB.linkHistoryByEmail(req.user.id, req.user.email);
+        res.json({ orders: OrderDB.getByUserId(req.user.id) });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
@@ -592,6 +885,7 @@ app.post('/api/user/bookings', requireUser, async (req, res) => {
         };
 
         await BookingDB.create(booking);
+        queueBookingsSync();
         res.json({ success: true, booking });
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -643,6 +937,7 @@ app.post('/api/public/booking', rateLimit(10, 60 * 60 * 1000), async (req, res) 
         };
 
         await BookingDB.create(booking);
+        queueBookingsSync();
         res.json({ success: true, booking });
     } catch (err) {
         console.error('Public booking error:', err);
@@ -651,6 +946,85 @@ app.post('/api/public/booking', rateLimit(10, 60 * 60 * 1000), async (req, res) 
 });
 
 // Admin bookings
+app.get('/api/admin/features', requireAdmin, (req, res) => {
+    res.json({ shoppingEnabled: isShoppingEnabled(), shopifyListingThemeEnabled: isShopifyListingThemeEnabled(), overlayAds: getOverlayAds() });
+});
+
+app.put('/api/admin/features/shopping', requireAdmin, (req, res) => {
+    if (typeof req.body.enabled !== 'boolean') return res.status(400).json({ error: 'enabled must be a boolean' });
+    SettingsDB.set('shoppingEnabled', req.body.enabled ? 'true' : 'false');
+    res.json({ success: true, shoppingEnabled: req.body.enabled });
+});
+
+app.put('/api/admin/features/shopify-listing-theme', requireAdmin, (req, res) => {
+    if (typeof req.body.enabled !== 'boolean') return res.status(400).json({ error: 'enabled must be a boolean' });
+    SettingsDB.set('shopifyListingThemeEnabled', req.body.enabled ? 'true' : 'false');
+    res.json({ success: true, enabled: req.body.enabled });
+});
+
+app.post('/api/admin/features/overlay-ads', requireAdmin, (req, res) => {
+    const partnerName = sanitizeString(req.body.partnerName, 80) || 'Featured partner';
+    const destinationUrl = sanitizeHttpsUrl(req.body.destinationUrl);
+    if (!destinationUrl) return res.status(400).json({ error: 'A valid HTTPS destination link is required' });
+    try {
+        const logoUrl = savePartnerLogo(req.body.logoData);
+        const overlayAd = { id: crypto.randomUUID(), partnerName, logoUrl, destinationUrl };
+        const overlayAds = [...getOverlayAds(), overlayAd];
+        SettingsDB.set('overlayAds', JSON.stringify(overlayAds));
+        res.status(201).json({ success: true, overlayAd, overlayAds });
+    } catch (error) {
+        res.status(400).json({ error: error.message });
+    }
+});
+
+app.delete('/api/admin/features/overlay-ads/:id', requireAdmin, (req, res) => {
+    const overlayAds = getOverlayAds();
+    const removed = overlayAds.find(ad => ad.id === req.params.id);
+    if (!removed) return res.status(404).json({ error: 'Partner overlay not found' });
+    SettingsDB.set('overlayAds', JSON.stringify(overlayAds.filter(ad => ad.id !== removed.id)));
+    removePartnerLogo(removed.logoUrl);
+    res.json({ success: true, overlayAds: overlayAds.filter(ad => ad.id !== removed.id) });
+});
+
+app.get('/api/admin/google-sheets', requireAdmin, async (req, res) => {
+    const spreadsheetId = SettingsDB.get('googleSheetsSpreadsheetId');
+    res.json({
+        workbookName: WORKBOOK_NAME,
+        connected: !!spreadsheetId,
+        spreadsheetId: spreadsheetId || '',
+        lastSync: SettingsDB.get('googleSheetsLastSync'),
+        credentialsConfigured: !!(process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL && process.env.GOOGLE_PRIVATE_KEY)
+    });
+});
+
+app.post('/api/admin/google-sheets/connect', requireAdmin, async (req, res) => {
+    try {
+        const spreadsheetId = spreadsheetIdFrom(req.body.spreadsheetId);
+        await inspectSpreadsheet(spreadsheetId);
+        SettingsDB.set('googleSheetsSpreadsheetId', spreadsheetId);
+        const result = await syncConfiguredBookings();
+        res.json({ success: true, ...result, workbookName: WORKBOOK_NAME });
+    } catch (error) {
+        res.status(400).json({ error: error.message });
+    }
+});
+
+app.post('/api/admin/google-sheets/sync', requireAdmin, async (req, res) => {
+    try {
+        const result = await syncConfiguredBookings();
+        if (!result) return res.status(400).json({ error: 'Connect a spreadsheet first' });
+        res.json({ success: true, ...result });
+    } catch (error) {
+        res.status(502).json({ error: error.message });
+    }
+});
+
+app.delete('/api/admin/google-sheets', requireAdmin, (req, res) => {
+    SettingsDB.set('googleSheetsSpreadsheetId', '');
+    SettingsDB.set('googleSheetsLastSync', '');
+    res.json({ success: true });
+});
+
 app.get('/api/admin/bookings', requireAdmin, async (req, res) => {
     try {
         let bookings = await BookingDB.getAll();
@@ -668,6 +1042,7 @@ app.put('/api/admin/bookings/:id', requireAdmin, async (req, res) => {
         if (!['pending', 'confirmed', 'completed', 'cancelled'].includes(status)) return res.status(400).json({ error: 'Invalid status' });
         const updated = await BookingDB.updateStatus(req.params.id, status);
         if (!updated) return res.status(404).json({ error: 'Booking not found' });
+        queueBookingsSync();
         res.json({ success: true, message: 'Booking updated' });
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -686,7 +1061,7 @@ app.post('/api/admin/bookings', requireAdmin, async (req, res) => {
         if (typeof name !== 'string' || name.trim().length < 2) {
             return res.status(400).json({ error: 'Name must be at least 2 characters' });
         }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        if (!isValidEmail(sanitizeEmail(email))) {
             return res.status(400).json({ error: 'Valid email required' });
         }
         if (!validStayTypes.includes(stayType)) {
@@ -729,6 +1104,7 @@ app.post('/api/admin/bookings', requireAdmin, async (req, res) => {
         };
 
         await BookingDB.create(booking);
+        queueBookingsSync();
         res.json({ success: true, booking });
     } catch (err) {
         console.error('Create booking error:', err);
@@ -741,6 +1117,7 @@ app.delete('/api/admin/bookings/:id', requireAdmin, async (req, res) => {
     try {
         const deleted = await BookingDB.delete(req.params.id);
         if (!deleted) return res.status(404).json({ error: 'Booking not found' });
+        queueBookingsSync();
         res.json({ success: true, message: 'Booking deleted' });
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -874,7 +1251,7 @@ app.post('/api/admin/bookings/:id/send-email', requireAdmin, async (req, res) =>
         console.log('📧 Attempting to send email to:', booking.email);
         
         try {
-            await emailTransporter.sendMail(mailOptions);
+            await sendOfficialEmail(mailOptions);
             console.log('✅ Email sent successfully');
             res.json({ success: true, message: 'Email sent successfully' });
         } catch (emailErr) {
@@ -916,13 +1293,14 @@ app.post('/api/admin/users', requireAdmin, async (req, res) => {
     const lastName = sanitizeString(req.body.lastName);
     const phone = sanitizeString(req.body.phone);
     const password = req.body.password;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || firstName.length < 2 || lastName.length < 2 || !isStrongEnoughPassword(password)) {
+    if (!isValidEmail(email) || firstName.length < 2 || lastName.length < 2 || !isStrongEnoughPassword(password)) {
         return res.status(400).json({ error: 'Valid first name, last name, email, and password of 8-128 characters required' });
     }
     try {
         if (await UserDB.getByEmail(email)) return res.status(409).json({ error: 'A user with that email already exists' });
         const id = await UserDB.create(email, password, firstName, lastName, phone);
         await UserDB.verifyEmail(id);
+        UserDB.linkHistoryByEmail(id, email);
         res.status(201).json({ success: true, user: publicUser(await UserDB.getById(id)) });
     } catch (err) {
         console.error('Admin create user error:', err.message);
@@ -957,7 +1335,7 @@ app.get('/api/admin/roles', requireAdmin, async (req, res) => {
 
 app.post('/api/admin/roles', requireAdmin, async (req, res) => {
     const email = sanitizeEmail(req.body.email);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Valid user email required' });
+    if (!isValidEmail(email)) return res.status(400).json({ error: 'Valid user email required' });
     try {
         if (await AdminDB.getByEmail(email)) return res.status(409).json({ error: 'That user already has administrator access' });
         const user = await UserDB.getByEmail(email);
@@ -992,18 +1370,34 @@ app.get('/api/admin/products', requireAdmin, (req, res) => {
 });
 
 app.post('/api/admin/products', requireAdmin, (req, res) => {
-    const { product, errors } = validateProductInput(req.body);
-    if (errors.length) return res.status(400).json({ error: errors.join(', ') });
+    let image = req.body.image;
+    let uploadedImage = '';
+    try { if (req.body.imageData) image = uploadedImage = saveProductImage(req.body.imageData); } catch (error) { return res.status(400).json({ error: error.message }); }
+    const { product, errors } = validateProductInput({ ...req.body, image });
+    if (errors.length) {
+        removeProductImage(uploadedImage);
+        return res.status(400).json({ error: errors.join(', ') });
+    }
     const created = ProductDB.create(product);
     res.status(201).json({ success: true, product: created });
 });
 
 app.put('/api/admin/products/:id', requireAdmin, (req, res) => {
     const id = Number.parseInt(req.params.id, 10);
-    const { product, errors } = validateProductInput(req.body);
-    if (!Number.isInteger(id) || errors.length) return res.status(400).json({ error: errors.join(', ') || 'Invalid product ID' });
+    if (!Number.isInteger(id)) return res.status(400).json({ error: 'Invalid product ID' });
+    const existing = ProductDB.getById(id);
+    if (!existing) return res.status(404).json({ error: 'Product not found' });
+    let image = req.body.image;
+    let uploadedImage = '';
+    try { if (req.body.imageData) image = uploadedImage = saveProductImage(req.body.imageData); } catch (error) { return res.status(400).json({ error: error.message }); }
+    const { product, errors } = validateProductInput({ ...req.body, image });
+    if (errors.length) {
+        removeProductImage(uploadedImage);
+        return res.status(400).json({ error: errors.join(', ') });
+    }
     const updated = ProductDB.update(id, product);
     if (!updated) return res.status(404).json({ error: 'Product not found' });
+    if (req.body.imageData && existing.image !== updated.image) removeProductImage(existing.image);
     res.json({ success: true, product: updated });
 });
 
@@ -1017,7 +1411,10 @@ app.delete('/api/admin/products/:id', requireAdmin, (req, res) => {
 app.delete('/api/admin/products/:id/permanent', requireAdmin, (req, res) => {
     const id = Number.parseInt(req.params.id, 10);
     if (!Number.isInteger(id)) return res.status(400).json({ error: 'Invalid product ID' });
+    const existing = ProductDB.getById(id);
+    if (!existing) return res.status(404).json({ error: 'Product not found' });
     if (!ProductDB.delete(id)) return res.status(404).json({ error: 'Product not found' });
+    removeProductImage(existing.image);
     res.json({ success: true, message: 'Product permanently deleted' });
 });
 
@@ -1038,9 +1435,22 @@ app.put('/api/admin/orders/:id', requireAdmin, async (req, res) => {
         if (!status || !['pending', 'processing', 'shipped', 'delivered', 'cancelled'].includes(status)) {
             return res.status(400).json({ error: 'Valid status required (pending, processing, shipped, delivered, cancelled)' });
         }
+        const order = await OrderDB.getById(req.params.id);
+        if (!order) return res.status(404).json({ error: 'Order not found' });
         const updated = await OrderDB.updateStatus(req.params.id, status);
         if (!updated) return res.status(404).json({ error: 'Order not found' });
-        res.json({ success: true, message: 'Order updated' });
+        order.status = status;
+        let emailSent = false;
+        let emailError = null;
+        if (['processing', 'shipped', 'delivered', 'cancelled'].includes(status)) {
+            try {
+                emailSent = await sendOrderStatusNotification(order);
+            } catch (error) {
+                console.error('Order status email failed:', error.message);
+                emailError = 'Order status was saved, but the customer email could not be sent.';
+            }
+        }
+        res.json({ success: true, message: 'Order updated', emailSent, emailError });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
@@ -1064,7 +1474,7 @@ app.post('/api/admin/orders/:id/send-email', requireAdmin, async (req, res) => {
 
         const itemsHtml = order.items.map(item => `
             <tr>
-                <td style="padding: 8px 0; border-bottom: 1px solid #eee;">${item.name}</td>
+                <td style="padding: 8px 0; border-bottom: 1px solid #eee;">${escapeHtml(item.name)}</td>
                 <td style="padding: 8px 0; border-bottom: 1px solid #eee; text-align: center;">${item.qty}</td>
                 <td style="padding: 8px 0; border-bottom: 1px solid #eee; text-align: right;">₱${(item.price * item.qty).toLocaleString()}</td>
             </tr>
@@ -1112,15 +1522,15 @@ app.post('/api/admin/orders/:id/send-email', requireAdmin, async (req, res) => {
             </tr>
             <tr>
                 <td style="padding: 8px 0; color: #666; font-weight: 500;">Email</td>
-                <td style="padding: 8px 0; text-align: right;">${order.email || '-'}</td>
+                <td style="padding: 8px 0; text-align: right;">${escapeHtml(order.email || '-')}</td>
             </tr>
             <tr>
                 <td style="padding: 8px 0; color: #666; font-weight: 500;">Phone</td>
-                <td style="padding: 8px 0; text-align: right;">${order.phone || '-'}</td>
+                <td style="padding: 8px 0; text-align: right;">${escapeHtml(order.phone || '-')}</td>
             </tr>
             <tr>
                 <td style="padding: 8px 0; color: #666; font-weight: 500;">Address</td>
-                <td style="padding: 8px 0; text-align: right;">${order.address || '-'}</td>
+                <td style="padding: 8px 0; text-align: right;">${escapeHtml(order.address || '-')}</td>
             </tr>
         </table>
 
@@ -1157,7 +1567,7 @@ app.post('/api/admin/orders/:id/send-email', requireAdmin, async (req, res) => {
         ${order.notes ? `
         <div style="background: #f8f9fa; padding: 16px; border-radius: 8px; margin-bottom: 24px;">
             <strong style="color: #666;">Notes:</strong>
-            <p style="margin: 8px 0 0 0;">${order.notes}</p>
+            <p style="margin: 8px 0 0 0;">${escapeHtml(order.notes)}</p>
         </div>
         ` : ''}
 
@@ -1183,7 +1593,7 @@ app.post('/api/admin/orders/:id/send-email', requireAdmin, async (req, res) => {
         };
 
         try {
-            await emailTransporter.sendMail(mailOptions);
+            await sendOfficialEmail(mailOptions);
             console.log('✅ Order status email sent successfully');
             res.json({ success: true, message: 'Email sent successfully' });
         } catch (emailErr) {
@@ -1209,13 +1619,14 @@ app.delete('/api/admin/orders/:id', requireAdmin, async (req, res) => {
 // Public checkout - creates order from cart
 app.post('/api/public/checkout', rateLimit(10, 60 * 60 * 1000), async (req, res) => {
     try {
+        if (!isShoppingEnabled()) return res.status(503).json({ error: 'Shopping is temporarily unavailable' });
         const { items, email, customer } = req.body;
 
         if (!items || !Array.isArray(items) || items.length === 0) {
             return res.status(400).json({ error: 'Cart is empty' });
         }
 
-        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        if (!isValidEmail(sanitizeEmail(email))) {
             return res.status(400).json({ error: 'Valid email required' });
         }
 
@@ -1247,6 +1658,7 @@ app.post('/api/public/checkout', rateLimit(10, 60 * 60 * 1000), async (req, res)
         } catch (stockError) {
             return res.status(409).json({ error: stockError.message });
         }
+        if (orderBase.userId) CartDB.clear(orderBase.userId);
         const { items: validatedItems, subtotal, shipping, total } = order;
         req.session.lastOrderAccess = { id: orderId, token: publicToken };
 
@@ -1254,7 +1666,7 @@ app.post('/api/public/checkout', rateLimit(10, 60 * 60 * 1000), async (req, res)
         const emailSubject = `Your CampDalisan Order ${orderId} - Pending Review`;
         const itemsHtml = validatedItems.map(item => `
             <tr>
-                <td style="padding: 8px 0; border-bottom: 1px solid #eee;">${item.name}</td>
+                <td style="padding: 8px 0; border-bottom: 1px solid #eee;">${escapeHtml(item.name)}</td>
                 <td style="padding: 8px 0; border-bottom: 1px solid #eee; text-align: center;">${item.qty}</td>
                 <td style="padding: 8px 0; border-bottom: 1px solid #eee; text-align: right;">₱${(item.price * item.qty).toLocaleString()}</td>
             </tr>
@@ -1288,19 +1700,19 @@ app.post('/api/public/checkout', rateLimit(10, 60 * 60 * 1000), async (req, res)
             </tr>
             <tr>
                 <td style="padding: 8px 0; color: #666; font-weight: 500;">Customer</td>
-                <td style="padding: 8px 0; text-align: right;">${cleanCustomer.firstName} ${cleanCustomer.lastName}</td>
+                <td style="padding: 8px 0; text-align: right;">${escapeHtml(cleanCustomer.firstName)} ${escapeHtml(cleanCustomer.lastName)}</td>
             </tr>
             <tr>
                 <td style="padding: 8px 0; color: #666; font-weight: 500;">Email</td>
-                <td style="padding: 8px 0; text-align: right;">${order.email}</td>
+                <td style="padding: 8px 0; text-align: right;">${escapeHtml(order.email)}</td>
             </tr>
             <tr>
                 <td style="padding: 8px 0; color: #666; font-weight: 500;">Phone</td>
-                <td style="padding: 8px 0; text-align: right;">${cleanCustomer.phone || '-'}</td>
+                <td style="padding: 8px 0; text-align: right;">${escapeHtml(cleanCustomer.phone || '-')}</td>
             </tr>
             <tr>
                 <td style="padding: 8px 0; color: #666; font-weight: 500;">Address</td>
-                <td style="padding: 8px 0; text-align: right;">${cleanCustomer.address || '-'}</td>
+                <td style="padding: 8px 0; text-align: right;">${escapeHtml(cleanCustomer.address || '-')}</td>
             </tr>
         </table>
 
@@ -1337,7 +1749,7 @@ app.post('/api/public/checkout', rateLimit(10, 60 * 60 * 1000), async (req, res)
         ${cleanCustomer.notes ? `
         <div style="background: #f8f9fa; padding: 16px; border-radius: 8px; margin-bottom: 24px;">
             <strong style="color: #666;">Notes:</strong>
-            <p style="margin: 8px 0 0 0;">${cleanCustomer.notes}</p>
+            <p style="margin: 8px 0 0 0;">${escapeHtml(cleanCustomer.notes)}</p>
         </div>
         ` : ''}
 
@@ -1365,7 +1777,7 @@ app.post('/api/public/checkout', rateLimit(10, 60 * 60 * 1000), async (req, res)
         console.log('📧 Sending order confirmation to:', email);
 
         try {
-            await emailTransporter.sendMail(mailOptions);
+            await sendOfficialEmail(mailOptions);
             console.log('✅ Order confirmation email sent successfully');
         } catch (emailErr) {
             console.error('📧 Email send failed:', emailErr.message);
@@ -1416,6 +1828,14 @@ app.use((err, req, res, next) => {
 });
 
 async function startServer() {
+    if (IS_PRODUCTION) {
+        if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
+            throw new Error('SESSION_SECRET must contain at least 32 characters in production');
+        }
+        if (!/^https:\/\//i.test(APP_BASE_URL)) {
+            throw new Error('APP_BASE_URL must use HTTPS in production');
+        }
+    }
     await initApp();
 
     const server = await new Promise((resolve, reject) => {

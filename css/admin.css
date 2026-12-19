@@ -1629,6 +1629,26 @@
     line-height: 1.5;
 }
 
+.settings-sync-status {
+    margin-top: var(--gap-md);
+    padding: 10px 12px;
+    border-radius: var(--r-md);
+    background: var(--mist);
+    color: var(--stone);
+    font-size: 0.84rem;
+}
+
+.settings-sync-status.is-connected {
+    background: rgba(45, 106, 68, 0.1);
+    color: var(--forest);
+}
+
+.settings-sync-actions {
+    display: flex;
+    gap: var(--gap-sm);
+    margin-top: var(--gap-sm);
+}
+
 .settings-account-list {
     margin-top: var(--gap-md);
     border-top: 1px solid var(--mist);
@@ -1651,6 +1671,10 @@
 .settings-account-row span {
     display: block;
 }
+
+.partner-overlay-row > div { min-width: 0; }
+.partner-overlay-row__logo { width: 34px; height: 34px; margin-right: 9px; object-fit: contain; vertical-align: middle; border-radius: 6px; background: var(--mist); }
+.partner-overlay-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .settings-account-row span {
     color: var(--stone);

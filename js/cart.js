@@ -22,6 +22,16 @@ async function loadProductCatalog() {
     inStock: Boolean(product.inStock)
   }));
 
+  // A signed-in user's server cart is authoritative. Guest carts remain local
+  // and are merged into the account by the login endpoint.
+  try {
+    const cartResponse = await fetch('/api/user/cart', { headers: { Accept: 'application/json' } });
+    if (cartResponse.ok) {
+      const accountData = await cartResponse.json();
+      if (Array.isArray(accountData.cart)) cart = accountData.cart;
+    }
+  } catch (_) {}
+
   const quantities = new Map();
   cart.forEach(item => {
     const id = Number(item.productId);
@@ -41,8 +51,21 @@ async function loadProductCatalog() {
 
 const catalogReady = loadProductCatalog();
 
+let cartSyncTimer;
+function syncCartToAccount() {
+  clearTimeout(cartSyncTimer);
+  cartSyncTimer = setTimeout(() => {
+    fetch('/api/user/cart', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: cart.map(item => ({ productId: item.productId, qty: item.qty })) })
+    }).catch(() => {});
+  }, 150);
+}
+
 function saveCart() {
   localStorage.setItem("campdalisan_cart", JSON.stringify(cart));
+  syncCartToAccount();
   updateCartUI();
   if (document.getElementById('cartPageItems')) {
     renderCartPage();

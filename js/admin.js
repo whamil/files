@@ -13,6 +13,12 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('saveSettingsBtn')?.addEventListener('click', saveSettings);
     document.getElementById('settingsAddUserForm')?.addEventListener('submit', addUserFromSettings);
     document.getElementById('settingsAddAdminForm')?.addEventListener('submit', grantAdminRole);
+    document.getElementById('googleSheetsConnectForm')?.addEventListener('submit', connectGoogleSheets);
+    document.getElementById('googleSheetsSyncBtn')?.addEventListener('click', syncGoogleSheets);
+    document.getElementById('googleSheetsDisconnectBtn')?.addEventListener('click', disconnectGoogleSheets);
+    document.getElementById('settingShoppingEnabled')?.addEventListener('change', updateShoppingFeature);
+    document.getElementById('settingShopifyListingThemeEnabled')?.addEventListener('change', updateShopifyListingTheme);
+    document.getElementById('overlayAdForm')?.addEventListener('submit', saveOverlayAd);
     document.getElementById('clearCacheBtn')?.addEventListener('click', clearCacheData);
     document.getElementById('newBookingBtn')?.addEventListener('click', openNewBookingModal);
     document.getElementById('newBookingClose')?.addEventListener('click', closeNewBookingModal);
@@ -106,6 +112,9 @@ function navigateTo(page, { load = true } = {}) {
         case 'settings':
             loadSettings();
             loadAccountSettings();
+            loadGoogleSheetsStatus();
+            loadShoppingFeature();
+            loadOverlayAd();
             break;
     }
 }
@@ -580,6 +589,206 @@ function loadSettings() {
     document.getElementById('settingBookingNotif').checked = settings.bookingNotif !== false;
 }
 
+function renderShoppingFeature(enabled) {
+    const toggle = document.getElementById('settingShoppingEnabled');
+    const status = document.getElementById('shoppingFeatureStatus');
+    if (toggle) toggle.checked = enabled;
+    if (status) {
+        status.textContent = enabled ? 'Shopping is enabled' : 'Shopping is disabled';
+        status.classList.toggle('is-connected', enabled);
+    }
+}
+
+function renderShopifyListingTheme(enabled) {
+    const toggle = document.getElementById('settingShopifyListingThemeEnabled');
+    const status = document.getElementById('shopifyListingThemeStatus');
+    if (toggle) toggle.checked = enabled;
+    if (status) {
+        status.textContent = enabled ? 'Shopify-style product listing is active' : 'Classic product listing is active';
+        status.classList.toggle('is-connected', enabled);
+    }
+}
+
+async function loadShoppingFeature() {
+    try {
+        const response = await fetch('/api/admin/features');
+        if (!response.ok) throw new Error(await getApiError(response, 'Failed to load shopping setting'));
+        const features = await response.json();
+        renderShoppingFeature(features.shoppingEnabled !== false);
+        renderShopifyListingTheme(features.shopifyListingThemeEnabled === true);
+    } catch (error) {
+        showToast(error.message, 'error');
+    }
+}
+
+async function updateShopifyListingTheme(event) {
+    const toggle = event.currentTarget;
+    const enabled = toggle.checked;
+    toggle.disabled = true;
+    try {
+        const response = await fetch('/api/admin/features/shopify-listing-theme', {
+            method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled })
+        });
+        if (!response.ok) throw new Error(await getApiError(response, 'Failed to update product-listing theme'));
+        renderShopifyListingTheme(enabled);
+        showToast(`Shopify product listing ${enabled ? 'enabled' : 'disabled'}`, 'success');
+    } catch (error) {
+        renderShopifyListingTheme(!enabled);
+        showToast(error.message, 'error');
+    } finally {
+        toggle.disabled = false;
+    }
+}
+
+async function updateShoppingFeature(event) {
+    const toggle = event.currentTarget;
+    const enabled = toggle.checked;
+    toggle.disabled = true;
+    try {
+        const response = await fetch('/api/admin/features/shopping', {
+            method: 'PUT', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ enabled })
+        });
+        if (!response.ok) throw new Error(await getApiError(response, 'Failed to update shopping setting'));
+        renderShoppingFeature(enabled);
+        showToast(`Shopping ${enabled ? 'enabled' : 'disabled'}`, 'success');
+    } catch (error) {
+        renderShoppingFeature(!enabled);
+        showToast(error.message, 'error');
+    } finally {
+        toggle.disabled = false;
+    }
+}
+
+function renderOverlayAds(overlayAds = []) {
+    const list = document.getElementById('overlayAdList');
+    if (!list) return;
+    list.innerHTML = overlayAds.length ? overlayAds.map(ad => `
+        <div class="settings-account-row partner-overlay-row">
+            <div><img class="partner-overlay-row__logo" src="${escapeHtml(ad.logoUrl)}" alt=""><strong>${escapeHtml(ad.partnerName)}</strong><span>${escapeHtml(ad.destinationUrl)}</span></div>
+            <button class="btn btn-danger btn-sm" type="button" onclick="deleteOverlayAd('${ad.id}')">Delete</button>
+        </div>`).join('') : '<p class="settings-help">No partner overlays yet.</p>';
+}
+
+async function loadOverlayAd() {
+    try {
+        const response = await fetch('/api/admin/features');
+        if (!response.ok) throw new Error(await getApiError(response, 'Failed to load partner ad setting'));
+        renderOverlayAds((await response.json()).overlayAds || []);
+    } catch (error) {
+        showToast(error.message, 'error');
+    }
+}
+
+async function saveOverlayAd(event) {
+    event.preventDefault();
+    const button = event.currentTarget.querySelector('button[type="submit"]');
+    const file = document.getElementById('settingOverlayLogoFile').files[0];
+    if (!file) return showToast('Choose a partner logo to import', 'error');
+    if (file.size > 2 * 1024 * 1024) return showToast('Partner logo must be smaller than 2 MB', 'error');
+    const logoData = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Unable to read the selected logo'));
+        reader.readAsDataURL(file);
+    });
+    const payload = {
+        partnerName: document.getElementById('settingOverlayPartnerName').value,
+        logoData,
+        destinationUrl: document.getElementById('settingOverlayDestinationUrl').value
+    };
+    button.disabled = true;
+    try {
+        const response = await fetch('/api/admin/features/overlay-ads', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+        });
+        if (!response.ok) throw new Error(await getApiError(response, 'Failed to add partner ad'));
+        const data = await response.json();
+        event.currentTarget.reset();
+        renderOverlayAds(data.overlayAds || []);
+        showToast('Partner overlay added', 'success');
+    } catch (error) {
+        showToast(error.message, 'error');
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function deleteOverlayAd(id) {
+    if (!confirm('Delete this partner overlay and its imported logo?')) return;
+    try {
+        const response = await fetch(`/api/admin/features/overlay-ads/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        if (!response.ok) throw new Error(await getApiError(response, 'Failed to delete partner ad'));
+        renderOverlayAds((await response.json()).overlayAds || []);
+        showToast('Partner overlay deleted', 'success');
+    } catch (error) {
+        showToast(error.message, 'error');
+    }
+}
+
+async function loadGoogleSheetsStatus() {
+    const status = document.getElementById('googleSheetsStatus');
+    try {
+        const response = await fetch('/api/admin/google-sheets');
+        if (!response.ok) throw new Error(await getApiError(response, 'Failed to load Google Sheets connection'));
+        const data = await response.json();
+        document.getElementById('googleSheetsSpreadsheetId').value = data.spreadsheetId || '';
+        const credentialNote = data.credentialsConfigured ? '' : ' Server credentials are not configured.';
+        status.className = `settings-sync-status ${data.connected ? 'is-connected' : ''}`;
+        status.textContent = data.connected
+            ? `Connected to ${data.workbookName}${data.lastSync ? ` · Last synced ${new Date(data.lastSync).toLocaleString()}` : ''}`
+            : `Not connected.${credentialNote}`;
+        document.getElementById('googleSheetsSyncBtn').disabled = !data.connected;
+        document.getElementById('googleSheetsDisconnectBtn').disabled = !data.connected;
+    } catch (error) {
+        status.textContent = error.message;
+    }
+}
+
+async function connectGoogleSheets(event) {
+    event.preventDefault();
+    const button = document.getElementById('googleSheetsConnectBtn');
+    button.disabled = true;
+    try {
+        const response = await fetch('/api/admin/google-sheets/connect', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ spreadsheetId: document.getElementById('googleSheetsSpreadsheetId').value })
+        });
+        if (!response.ok) throw new Error(await getApiError(response, 'Failed to connect Google Sheets'));
+        const data = await response.json();
+        showToast(`Connected and synced ${data.rowCount} bookings`, 'success');
+        await loadGoogleSheetsStatus();
+    } catch (error) {
+        showToast(error.message, 'error');
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function syncGoogleSheets() {
+    const button = document.getElementById('googleSheetsSyncBtn');
+    button.disabled = true;
+    try {
+        const response = await fetch('/api/admin/google-sheets/sync', { method: 'POST' });
+        if (!response.ok) throw new Error(await getApiError(response, 'Google Sheets sync failed'));
+        const data = await response.json();
+        showToast(`Synced ${data.rowCount} bookings`, 'success');
+        await loadGoogleSheetsStatus();
+    } catch (error) {
+        showToast(error.message, 'error');
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function disconnectGoogleSheets() {
+    if (!confirm('Disconnect campdalisan_bookings? Existing spreadsheet data will not be deleted.')) return;
+    const response = await fetch('/api/admin/google-sheets', { method: 'DELETE' });
+    if (!response.ok) return showToast(await getApiError(response, 'Failed to disconnect'), 'error');
+    showToast('Google Sheets disconnected', 'success');
+    await loadGoogleSheetsStatus();
+}
+
 async function loadAccountSettings() {
     const usersList = document.getElementById('settingsUsersList');
     const adminsList = document.getElementById('settingsAdminsList');
@@ -986,6 +1195,7 @@ function openProductEditor(productId = null) {
     document.getElementById('productOriginalPrice').value = product?.originalPrice ?? '';
     document.getElementById('productStock').value = product?.stock ?? 0;
     document.getElementById('productImage').value = product?.image || '';
+    document.getElementById('productImageFile').value = '';
     document.getElementById('productDescription').value = product?.description || '';
     document.getElementById('productBadge').value = product?.badge || '';
     document.getElementById('productBadgeColor').value = product?.badgeColor || '';
@@ -1003,6 +1213,8 @@ function closeProductEditor() {
 async function saveProduct(event) {
     event.preventDefault();
     const id = document.getElementById('productEditorId').value;
+    const imageFile = document.getElementById('productImageFile').files[0];
+    if (imageFile && imageFile.size > 2 * 1024 * 1024) return showToast('Product image must be smaller than 2 MB', 'error');
     const product = {
         name: document.getElementById('productName').value,
         category: document.getElementById('productCategory').value,
@@ -1016,6 +1228,14 @@ async function saveProduct(event) {
         active: document.getElementById('productActive').checked
     };
     try {
+        if (imageFile) {
+            product.imageData = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(new Error('Unable to read the selected product image'));
+                reader.readAsDataURL(imageFile);
+            });
+        }
         const response = await fetch(id ? `/api/admin/products/${id}` : '/api/admin/products', {
             method: id ? 'PUT' : 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1352,7 +1572,9 @@ async function updateAdminOrderStatus(orderId, status) {
             body: JSON.stringify({ status })
         });
         if (!res.ok) throw new Error(await getApiError(res, 'Failed to update order'));
-        showToast(`Order ${orderId} → ${status}`, 'success');
+        const result = await res.json();
+        const sendsStatusEmail = ['processing', 'shipped', 'delivered', 'cancelled'].includes(status);
+        showToast(result.emailError || `Order ${orderId} → ${status}${sendsStatusEmail ? ' · email sent' : ''}`, result.emailError ? 'warning' : 'success');
         closeCartDetailModal();
         loadShoppingCarts();
     } catch (err) {

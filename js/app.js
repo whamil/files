@@ -264,6 +264,37 @@ const BookingSheet = {
     }
 };
 
+// ─── Partner Overlay Ad ───────────────────────
+const PartnerAd = {
+    show(configs) {
+        const ad = document.getElementById('partnerAd');
+        const link = document.getElementById('partnerAdLink');
+        const logo = document.getElementById('partnerAdLogo');
+        const name = document.getElementById('partnerAdName');
+        const close = document.getElementById('partnerAdClose');
+        const available = Array.isArray(configs) ? configs.filter(config => config?.logoUrl && config?.destinationUrl) : [];
+        const config = available[Math.floor(Math.random() * available.length)];
+        if (!ad || !link || !logo || !name || !config) return;
+
+        logo.src = config.logoUrl;
+        logo.alt = `${config.partnerName || 'Partner'} logo`;
+        name.textContent = config.partnerName || 'Featured partner';
+        link.href = config.destinationUrl;
+        ad.hidden = false;
+        const dismiss = () => {
+            ad.classList.remove('partner-ad--visible');
+            ad.setAttribute('aria-hidden', 'true');
+            window.setTimeout(() => { ad.hidden = true; }, 450);
+        };
+        close.addEventListener('click', dismiss, { once: true });
+        window.setTimeout(() => {
+            ad.classList.add('partner-ad--visible');
+            ad.setAttribute('aria-hidden', 'false');
+        }, 1200);
+        window.setTimeout(dismiss, 9000);
+    }
+};
+
 // ─── Date Defaults ────────────────────────────
 const DateDefaults = {
     init() {
@@ -530,6 +561,17 @@ document.addEventListener('DOMContentLoaded', () => {
     DateDefaults.init();
     GuestCounter.init();
     PriceCalc.init();
+
+    fetch('/api/features', { headers: { Accept: 'application/json' } })
+        .then(response => response.ok ? response.json() : Promise.reject(new Error('Feature settings unavailable')))
+        .then(features => {
+            document.querySelectorAll('[data-shopping-feature]').forEach(element => {
+                element.hidden = features.shoppingEnabled === false;
+            });
+            document.body.classList.toggle('shopify-listing-theme', features.shopifyListingThemeEnabled === true);
+            PartnerAd.show(features.overlayAds);
+        })
+        .catch(() => {});
     
     // Initialize price calculation on page load
     setTimeout(() => {
@@ -552,8 +594,9 @@ document.addEventListener('DOMContentLoaded', () => {
         .then(user => {
             const authBtn = document.getElementById('authBtn');
             if (authBtn && user.id) {
-                authBtn.textContent = 'Logout';
-                authBtn.href = '/user/logout';
+                authBtn.textContent = 'My Profile';
+                authBtn.href = '/user/dashboard';
+                authBtn.setAttribute('aria-label', `Open ${user.firstName || 'user'} account profile`);
                 authBtn.classList.add('header-nav-btn--auth');
             }
         })

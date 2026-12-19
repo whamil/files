@@ -2,18 +2,20 @@
 // CAMPDALISAN PWA — Service Worker (sw.js)
 // ============================================
 
-const CACHE_NAME = 'campdalisan-v18';
+const CACHE_NAME = 'campdalisan-v21';
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
   '/offline.html',
+  '/shop.html',
+  '/cart.html',
   '/css/main.css',
-  '/css/admin.css',
   '/js/app.js',
   '/js/booking.js',
-  '/js/admin.js',
+  '/js/cart.js',
+  '/img/campdalisanlogo.png',
 ];
 
 // Install

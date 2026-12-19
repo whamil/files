@@ -12,6 +12,10 @@
             box-sizing: border-box;
         }
 
+        [data-shopping-feature][hidden] {
+            display: none !important;
+        }
+
         :root {
             --clay: #CD7F32;
             --mist: #F5F5F5;
@@ -298,6 +302,7 @@
         <h1>My Dashboard</h1>
         <div class="header-actions">
             <span class="user-name" id="userName">Loading...</span>
+            <a href="/" class="btn btn-outline">Home</a>
             <a href="/user/logout" class="btn btn-outline">Sign Out</a>
         </div>
     </div>
@@ -365,6 +370,13 @@
             </div>
         </div>
 
+        <div class="card" id="shoppingOrdersCard" data-shopping-feature hidden style="margin-top: 20px;">
+            <h2>My Shopping Orders</h2>
+            <div id="ordersContainer">
+                <div class="bookings-empty">Loading orders...</div>
+            </div>
+        </div>
+
         <!-- New Booking CTA -->
         <div class="card" style="margin-top: 20px; background: linear-gradient(135deg, var(--clay), var(--accent)); color: white; text-align: center;">
             <h2 style="color: white;">Ready for your next adventure?</h2>
@@ -404,6 +416,52 @@
                 console.error('Failed to load bookings:', err);
                 document.getElementById('bookingsContainer').innerHTML = '<div class="bookings-empty">Error loading bookings</div>';
             }
+        }
+
+        async function loadOrders() {
+            const container = document.getElementById('ordersContainer');
+            try {
+                const resp = await fetch('/api/user/orders');
+                if (!resp.ok) throw new Error('Unable to load orders');
+                const data = await resp.json();
+                const orders = data.orders || [];
+                if (!orders.length) {
+                    container.innerHTML = '<div class="bookings-empty">No shopping orders yet.</div>';
+                    return;
+                }
+                container.innerHTML = orders.map(order => `
+                    <div class="booking-item">
+                        <div style="display:flex;justify-content:space-between;gap:12px;">
+                            <div><strong>Order ${escapeHtml(order.id)}</strong><br><span style="font-size:12px;color:#999">${order.createdAt ? new Date(order.createdAt).toLocaleString() : ''}</span></div>
+                            <span class="booking-status status-${escapeHtml(order.status)}">${escapeHtml(String(order.status || 'pending').toUpperCase())}</span>
+                        </div>
+                        <div class="booking-details">
+                            ${(order.items || []).map(item => `<div class="detail-item"><span class="detail-label">${escapeHtml(item.name)} × ${Number(item.qty) || 0}</span><span class="detail-value">₱${((Number(item.price) || 0) * (Number(item.qty) || 0)).toLocaleString()}</span></div>`).join('')}
+                            <div class="detail-item"><span class="detail-label">Delivery address</span><span class="detail-value">${escapeHtml(order.address || 'Not provided')}</span></div>
+                            <div class="detail-item"><span class="detail-label">Order total</span><span class="detail-value">₱${Number(order.total || 0).toLocaleString()}</span></div>
+                        </div>
+                    </div>`).join('');
+            } catch (err) {
+                container.innerHTML = '<div class="bookings-empty">Error loading orders</div>';
+            }
+        }
+
+        async function loadUserFeatures() {
+            try {
+                const response = await fetch('/api/features', { headers: { Accept: 'application/json' } });
+                if (!response.ok) return;
+                const features = await response.json();
+                if (features.shoppingEnabled !== false) {
+                    document.getElementById('shoppingOrdersCard').hidden = false;
+                    await loadOrders();
+                }
+            } catch (_) {}
+        }
+
+        function escapeHtml(value) {
+            const div = document.createElement('div');
+            div.textContent = value == null ? '' : String(value);
+            return div.innerHTML;
         }
 
         function renderBookings(bookings) {
@@ -537,6 +595,20 @@
         // Initialize
         loadProfile();
         loadBookings();
+        loadUserFeatures();
     </script>
+    <!--Start of Tawk.to Script-->
+    <script type="text/javascript">
+    var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
+    (function(){
+    var s1=document.createElement("script"),s0=document.getElementsByTagName("script")[0];
+    s1.async=true;
+    s1.src='https://embed.tawk.to/6a449e5a854f801d4378b482/1jse0l4p2';
+    s1.charset="UTF-8";
+    s1.setAttribute('crossorigin','*');
+    s0.parentNode.insertBefore(s1,s0);
+    })();
+    </script>
+    <!--End of Tawk.to Script-->
 </body>
 </html>

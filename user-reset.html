@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reset Password — CampDalisan</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <style>
+    body{min-height:100vh;display:grid;place-items:center;background:linear-gradient(135deg,#2d4a22,#1c3017);padding:20px;font-family:'DM Sans',sans-serif}
+    .reset-card{width:min(100%,440px);background:#faf7f0;border-radius:20px;padding:32px;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+    .reset-logo{display:block;width:90px;height:auto;margin:0 auto 14px}.reset-card h1{text-align:center;color:#2d4a22;margin-bottom:6px}.reset-card>p{text-align:center;color:#716f65;margin-bottom:24px}
+    .reset-card label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}.reset-card input{width:100%;padding:12px;border:1px solid #d8d4c7;border-radius:9px;font:inherit}
+    .reset-card button{width:100%;margin-top:20px;padding:13px;border:0;border-radius:9px;background:#2d4a22;color:#fff;font-weight:700;cursor:pointer}.reset-card button:disabled{opacity:.6}
+    .message{display:none;margin-top:16px;padding:12px;border-radius:8px;background:#edf4e9;color:#2d4a22}.message.error{background:#fbeaea;color:#9b2c2c}.back{text-align:center;margin-top:18px}.back a{color:#2d4a22;font-weight:600}
+  </style>
+</head>
+<body>
+  <main class="reset-card">
+    <img class="reset-logo" src="/img/campdalisanlogo.png" alt="CampDalisan">
+    <h1 id="resetTitle">Reset password</h1>
+    <p id="resetIntro">Enter your account email and we’ll send a secure reset link.</p>
+    <form id="requestForm">
+      <label for="email">Email address</label>
+      <input id="email" type="email" required autocomplete="email">
+      <button type="submit">Send reset link</button>
+    </form>
+    <form id="passwordForm" hidden>
+      <label for="password">New password</label>
+      <input id="password" type="password" minlength="8" maxlength="128" required autocomplete="new-password">
+      <label for="confirmPassword">Confirm new password</label>
+      <input id="confirmPassword" type="password" minlength="8" maxlength="128" required autocomplete="new-password">
+      <button type="submit">Update password</button>
+    </form>
+    <div class="message" id="message" role="status"></div>
+    <div class="back"><a href="/user/login">Back to sign in</a></div>
+  </main>
+  <script>
+    const token = new URLSearchParams(location.search).get('token');
+    const requestForm = document.getElementById('requestForm');
+    const passwordForm = document.getElementById('passwordForm');
+    const message = document.getElementById('message');
+    if (token) {
+      requestForm.hidden = true; passwordForm.hidden = false;
+      document.getElementById('resetIntro').textContent = 'Choose a new password of at least 8 characters.';
+    }
+    function showMessage(text, error = false) { message.textContent = text; message.className = `message${error ? ' error' : ''}`; message.style.display = 'block'; }
+    async function submit(endpoint, body, button) {
+      button.disabled = true;
+      try {
+        const response = await fetch(endpoint, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Request failed');
+        showMessage(data.message);
+        return true;
+      } catch (error) { showMessage(error.message, true); return false; }
+      finally { button.disabled = false; }
+    }
+    requestForm.addEventListener('submit', event => { event.preventDefault(); submit('/api/user/reset-request', { email: document.getElementById('email').value }, event.currentTarget.querySelector('button')); });
+    passwordForm.addEventListener('submit', async event => {
+      event.preventDefault(); const password = document.getElementById('password').value;
+      if (password !== document.getElementById('confirmPassword').value) return showMessage('Passwords do not match', true);
+      if (await submit('/api/user/reset-password', { token, password }, event.currentTarget.querySelector('button'))) event.currentTarget.reset();
+    });
+  </script>
+    <!--Start of Tawk.to Script-->
+    <script type="text/javascript">
+    var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
+    (function(){
+    var s1=document.createElement("script"),s0=document.getElementsByTagName("script")[0];
+    s1.async=true;
+    s1.src='https://embed.tawk.to/6a449e5a854f801d4378b482/1jse0l4p2';
+    s1.charset="UTF-8";
+    s1.setAttribute('crossorigin','*');
+    s0.parentNode.insertBefore(s1,s0);
+    })();
+    </script>
+    <!--End of Tawk.to Script-->
+</body>
+</html>

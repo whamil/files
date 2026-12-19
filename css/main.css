@@ -5,6 +5,41 @@
 
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap');
 
+[data-shopping-feature][hidden] {
+    display: none !important;
+}
+
+/* ─── Partner Overlay Ad ─────────────────────── */
+.partner-ad {
+    position: fixed;
+    right: max(var(--gap-md), env(safe-area-inset-right, 0px));
+    bottom: calc(76px + var(--safe-bottom));
+    z-index: 80;
+    width: min(300px, calc(100vw - 32px));
+    padding: 15px 42px 15px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    border-radius: var(--r-lg);
+    background: rgba(250, 247, 240, 0.94);
+    box-shadow: var(--shadow-xl);
+    backdrop-filter: blur(12px);
+    opacity: 0;
+    transform: translateY(16px);
+    pointer-events: none;
+    transition: opacity 420ms var(--ease), transform 420ms var(--ease);
+}
+
+.partner-ad--visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+.partner-ad__eyebrow { display: block; margin-bottom: 7px; color: var(--stone); font-size: 0.7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.partner-ad__link { display: flex; align-items: center; gap: 10px; color: var(--forest); font-weight: 700; text-decoration: none; }
+.partner-ad__logo { display: block; width: 42px; height: 42px; padding: 4px; object-fit: contain; border-radius: 10px; background: white; }
+.partner-ad__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.partner-ad__close { position: absolute; top: 7px; right: 8px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--smoke); cursor: pointer; font-size: 1.35rem; line-height: 1; }
+.partner-ad__close:hover, .partner-ad__close:focus-visible { background: var(--mist); color: var(--forest); }
+
+@media (prefers-reduced-motion: reduce) {
+    .partner-ad { transition: none; }
+}
+
 /* ─── CSS Variables ─────────────────────────── */
 :root {
     /* Earthy Palette */
@@ -431,61 +466,48 @@ p {
     background: white;
 }
 
-/* iPhone Frame for Carousel */
+/* Modern iPhone-style frame for the video carousel */
 .hero-carousel-wrap {
     position: absolute;
     right: 5%;
     top: 50%;
     transform: translateY(-50%);
-    width: 70%;
-    max-width: 340px;
-    min-height: 700px;
-    background: #0a0a0a;
-    border-radius: 40px;
-    padding: 12px;
-    box-shadow: 
-        0 0 0 1px #2a2a2a,
-        0 40px 100px rgba(0,0,0,0.7),
-        inset 0 0 40px rgba(255,255,255,0.03);
+    width: min(22.8vw, 323px);
+    aspect-ratio: 9 / 19.5;
+    min-height: 0;
+    background: linear-gradient(145deg, #51545a, #151619 42%, #050506 72%, #34373c);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 50px;
+    padding: 9px;
+    box-shadow:
+        0 0 0 2px #090a0b,
+        0 28px 70px rgba(0, 0, 0, 0.58),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+        inset 0 0 24px rgba(255, 255, 255, 0.04);
     z-index: 20;
+    overflow: visible;
 }
 
 .hero-carousel-wrap::before {
     content: '';
     position: absolute;
-    top: 8px;
+    top: 16px;
     left: 50%;
     transform: translateX(-50%);
-    width: 90px;
-    height: 26px;
+    width: 31%;
+    height: 3.8%;
     background: #000;
-    border-radius: 16px;
-    z-index: 5;
-}
-
-.hero-carousel-wrap::after {
-    display: none;
-}
-}
-
-.hero-carousel-wrap::after {
-    content: '';
-    position: absolute;
-    bottom: 4px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 30px;
-    height: 3px;
-    background: #222;
-    border-radius: 2px;
+    border-radius: 999px;
+    box-shadow: inset -8px 0 12px rgba(255, 255, 255, 0.035);
+    z-index: 30;
 }
 
 .hero-carousel-wrap .hero-carousel {
     position: relative;
     width: 100%;
     height: 100%;
-    min-height: 660px;
-    border-radius: 32px;
+    min-height: 0;
+    border-radius: 41px;
     overflow: hidden;
     right: auto;
     top: auto;
@@ -493,18 +515,21 @@ p {
 }
 
 .hero-carousel-wrap .hero-carousel .slide {
-    border-radius: 32px;
+    border-radius: 41px;
     display: flex;
     align-items: center;
     justify-content: center;
+    overflow: hidden;
+    background: #000;
 }
 
 .hero-carousel-wrap .hero-carousel .slide video {
     object-fit: cover;
-    object-position: center;
-    width: 110%;
-    height: 110%;
-    transform: scale(0.9);
+    object-position: 50% 50%;
+    width: 100%;
+    height: 100%;
+    transform: none;
+    display: block;
 }
 
 .hero-carousel-wrap .carousel-controls {
@@ -717,35 +742,6 @@ p {
     flex-direction: column;
     gap: var(--gap-sm);
     animation: slide-up 0.9s var(--ease) 0.3s both;
-}
-
-.hero__stats {
-    display: flex;
-    gap: var(--gap-lg);
-    margin-top: var(--gap-xl);
-    padding-top: var(--gap-lg);
-    border-top: 1px solid rgba(232, 213, 176, 0.2);
-    animation: fade-in 1s var(--ease) 0.5s both;
-}
-
-.hero__stat {
-    text-align: center;
-}
-
-.hero__stat-num {
-    font-family: var(--font-display);
-    font-size: 1.6rem;
-    font-weight: 700;
-    color: var(--sand);
-    line-height: 1;
-}
-
-.hero__stat-label {
-    font-size: 0.72rem;
-    color: rgba(232, 213, 176, 0.6);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    margin-top: 2px;
 }
 
 /* ─── Scroll Indicator ──────────────────────── */
@@ -1602,18 +1598,50 @@ select.form-control {
 
 /* ─── Booking Confirmation Modal ─────────────── */
 .confirm-sheet {
+    width: min(calc(100% - 32px), 520px);
     max-width: 480px;
-    margin: 0 auto;
+    max-height: min(90vh, 760px);
+    overflow-y: auto;
+    margin: auto;
+    padding: clamp(18px, 4vw, 30px);
+    background: var(--cream);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: var(--r-xl);
+    box-shadow: 0 28px 80px rgba(20, 39, 16, 0.38);
     text-align: center;
+    transform: translateY(12px) scale(0.98);
+    opacity: 0;
+    transition: transform 0.3s var(--spring), opacity 0.25s ease;
+    pointer-events: none;
+}
+
+#confirmOverlay {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: max(16px, env(safe-area-inset-top)) 0 max(16px, env(safe-area-inset-bottom));
+}
+
+#confirmOverlay.open .confirm-sheet {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.confirm-logo {
+    display: block;
+    width: 82px;
+    height: auto;
+    margin: 0 auto var(--gap-sm);
 }
 
 .confirm-header {
-    margin-bottom: var(--gap-xl);
+    margin-bottom: var(--gap-lg);
 }
 
 .confirm-icon {
-    width: 72px;
-    height: 72px;
+    width: 58px;
+    height: 58px;
     margin: 0 auto var(--gap-md);
     background: linear-gradient(135deg, var(--sage) 0%, var(--forest) 100%);
     border-radius: 50%;
@@ -1624,8 +1652,8 @@ select.form-control {
 }
 
 .confirm-icon svg {
-    width: 36px;
-    height: 36px;
+    width: 29px;
+    height: 29px;
     color: white;
 }
 
@@ -2251,7 +2279,9 @@ select.form-control {
 
 .product-card__image {
     position: relative;
-    aspect-ratio: 1;
+    width: min(250px, 100%);
+    height: 150px;
+    margin: 0 auto;
     background: var(--mist);
     overflow: hidden;
 }
@@ -2259,7 +2289,8 @@ select.form-control {
 .product-card__image img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
+    object-position: center;
 }
 
 .product-card__badge {
@@ -2953,6 +2984,13 @@ select.form-control {
         justify-content: center;
         padding: var(--gap-2xl);
         max-width: 600px;
+        transform: translateY(-46px);
+    }
+
+    /* Keep the primary actions and resort stats visually anchored near the
+       scroll cue without moving the headline and weather information. */
+    .hero__lower {
+        transform: translateY(clamp(82px, calc(5vh + 46px), 102px));
     }
 
     .testimonial-card {
@@ -3776,6 +3814,54 @@ select.form-control {
     font-weight: 600;
     color: var(--forest);
     font-size: 0.9rem;
+}
+
+/* Shopify-inspired storefront treatment, enabled from Admin Settings. */
+body.shopify-listing-theme .shop-header {
+    background: #fff;
+    color: var(--charcoal);
+    padding: 52px 20px 28px;
+    border-bottom: 1px solid #e6e6e6;
+}
+body.shopify-listing-theme .shop-header p { color: var(--smoke); opacity: 1; }
+body.shopify-listing-theme .products-grid {
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 28px 20px;
+}
+body.shopify-listing-theme .product-card {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+}
+body.shopify-listing-theme .product-card:hover { transform: none; box-shadow: none; }
+body.shopify-listing-theme .product-card__image {
+    width: 100%;
+    max-width: 250px;
+    height: 150px;
+    margin: 0 auto 14px;
+    border-radius: 0;
+}
+body.shopify-listing-theme .product-card__body { padding: 0; }
+body.shopify-listing-theme .product-card__category { color: #6b6b6b; }
+body.shopify-listing-theme .product-card__name { font-family: var(--font-body); font-size: 0.95rem; }
+body.shopify-listing-theme .product-card__add { border-radius: 0; text-transform: uppercase; letter-spacing: .06em; font-size: .72rem; }
+
+@media (max-width: 520px) {
+    .confirm-sheet {
+        width: calc(100% - 20px);
+        max-height: calc(100dvh - 20px);
+        padding: 16px;
+        border-radius: 18px;
+    }
+
+    .confirm-logo { width: 68px; }
+    .confirm-header { margin-bottom: var(--gap-md); }
+    .confirm-details { padding: 12px; margin-bottom: var(--gap-md); }
+    .confirm-row { padding: 7px 0; gap: 12px; }
+    .confirm-value { text-align: right; overflow-wrap: anywhere; }
+    .confirm-note, .confirm-thanks { margin-bottom: var(--gap-md); padding: 12px; }
+    .confirm-thanks-icon { display: none; }
 }
 
 .free-stay-message {

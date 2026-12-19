@@ -74,6 +74,19 @@ async function initDB() {
         expiresAt TEXT NOT NULL,
         createdAt TEXT DEFAULT CURRENT_TIMESTAMP
     )`);
+
+    db.run(`CREATE TABLE IF NOT EXISTS app_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT,
+        updatedAt TEXT DEFAULT CURRENT_TIMESTAMP
+    )`);
+
+    db.run(`CREATE TABLE IF NOT EXISTS sessions (
+        sid TEXT PRIMARY KEY,
+        data TEXT NOT NULL,
+        expiresAt INTEGER NOT NULL
+    )`);
+    db.run('DELETE FROM sessions WHERE expiresAt <= ?', [Date.now()]);
     
     db.run(`CREATE TABLE IF NOT EXISTS bookings (
         id TEXT PRIMARY KEY,
@@ -144,6 +157,14 @@ async function initDB() {
         active INTEGER NOT NULL DEFAULT 1,
         createdAt TEXT DEFAULT CURRENT_TIMESTAMP,
         updatedAt TEXT DEFAULT CURRENT_TIMESTAMP
+    )`);
+
+    db.run(`CREATE TABLE IF NOT EXISTS user_carts (
+        userId INTEGER NOT NULL,
+        productId INTEGER NOT NULL,
+        quantity INTEGER NOT NULL CHECK(quantity > 0),
+        updatedAt TEXT DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (userId, productId)
     )`);
 
     const productCount = db.exec('SELECT COUNT(*) FROM products')[0]?.values[0]?.[0] || 0;
@@ -278,6 +299,34 @@ const UserDB = {
         return true;
     },
 
+    saveResetToken: (userId, tokenHash, expiresAt) => {
+        const database = ensureDB();
+        database.run(
+            `UPDATE users SET resetToken = ?, resetExpires = ?, updatedAt = datetime('now') WHERE id = ?`,
+            [tokenHash, expiresAt, userId]
+        );
+        saveDB();
+    },
+
+    resetPasswordByToken: (rawToken, newPassword) => {
+        const database = ensureDB();
+        const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+        const stmt = database.prepare(`SELECT id FROM users
+            WHERE resetToken = ? AND resetExpires > strftime('%s', 'now')`);
+        stmt.bind([tokenHash]);
+        if (!stmt.step()) {
+            stmt.free();
+            return false;
+        }
+        const userId = stmt.getAsObject().id;
+        stmt.free();
+        const hashedPassword = bcrypt.hashSync(newPassword, 10);
+        database.run(`UPDATE users SET password = ?, resetToken = NULL, resetExpires = NULL,
+            updatedAt = datetime('now') WHERE id = ?`, [hashedPassword, userId]);
+        saveDB();
+        return true;
+    },
+
     verifyEmail: (userId) => {
         const database = ensureDB();
         database.run(
@@ -303,11 +352,10 @@ const UserDB = {
         const database = ensureDB();
         const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
         const stmt = database.prepare(`SELECT * FROM users
-            WHERE (verificationToken = ? OR verificationToken = ?)
+            WHERE verificationToken = ?
               AND emailVerified = 0
               AND verificationExpires > strftime('%s', 'now')`);
-        // The raw-token comparison keeps verification links issued by older app versions working.
-        stmt.bind([tokenHash, token]);
+        stmt.bind([tokenHash]);
         if (!stmt.step()) return null;
         const result = stmt.getAsObject();
         const user = nonEmptyRow(result);
@@ -320,6 +368,25 @@ const UserDB = {
             saveDB();
         }
         return user;
+    },
+
+    linkHistoryByEmail: (userId, email) => {
+        const database = ensureDB();
+        database.run('BEGIN TRANSACTION');
+        try {
+            database.run(`UPDATE bookings SET userId = ?, updatedAt = datetime('now')
+                WHERE userId IS NULL AND lower(email) = lower(?)`, [userId, email]);
+            const bookingsLinked = database.getRowsModified();
+            database.run(`UPDATE orders SET userId = ?, updatedAt = datetime('now')
+                WHERE userId IS NULL AND lower(email) = lower(?)`, [userId, email]);
+            const ordersLinked = database.getRowsModified();
+            database.run('COMMIT');
+            saveDB();
+            return { bookingsLinked, ordersLinked };
+        } catch (error) {
+            database.run('ROLLBACK');
+            throw error;
+        }
     },
 
     getAll: () => {
@@ -412,8 +479,9 @@ const AdminDB = {
         return true;
     },
 
-    saveResetToken: (email, token, expires) => {
+    saveResetToken: (email, rawToken, expires) => {
         const database = ensureDB();
+        const token = crypto.createHash('sha256').update(rawToken).digest('hex');
         database.run('DELETE FROM admin_reset_tokens WHERE email = ?', [email]);
         database.run(
             'INSERT INTO admin_reset_tokens (email, token, expiresAt) VALUES (?, ?, ?)',
@@ -423,8 +491,9 @@ const AdminDB = {
         return true;
     },
 
-    verifyResetToken: (token) => {
+    verifyResetToken: (rawToken) => {
         const database = ensureDB();
+        const token = crypto.createHash('sha256').update(rawToken).digest('hex');
         const stmt = database.prepare('SELECT * FROM admin_reset_tokens WHERE token = ? AND expiresAt > datetime("now")');
         stmt.bind([token]);
         if (!stmt.step()) return null;
@@ -432,8 +501,9 @@ const AdminDB = {
         return nonEmptyRow(result);
     },
 
-    deleteResetToken: (token) => {
+    deleteResetToken: (rawToken) => {
         const database = ensureDB();
+        const token = crypto.createHash('sha256').update(rawToken).digest('hex');
         database.run('DELETE FROM admin_reset_tokens WHERE token = ?', [token]);
         saveDB();
     },
@@ -573,6 +643,68 @@ const ProductDB = {
     }
 };
 
+const CartDB = {
+    getByUserId: (userId) => {
+        const database = ensureDB();
+        const stmt = database.prepare(`SELECT p.id AS productId, p.name, p.price, p.image,
+            MIN(c.quantity, p.stock) AS qty
+            FROM user_carts c JOIN products p ON p.id = c.productId
+            WHERE c.userId = ? AND p.active = 1 AND p.stock > 0
+            ORDER BY c.updatedAt`);
+        stmt.bind([userId]);
+        const items = [];
+        while (stmt.step()) items.push(stmt.getAsObject());
+        stmt.free();
+        return items;
+    },
+
+    replace: (userId, requestedItems) => {
+        const database = ensureDB();
+        const quantities = new Map();
+        for (const item of Array.isArray(requestedItems) ? requestedItems : []) {
+            const productId = Number.parseInt(item.productId, 10);
+            const quantity = Number.parseInt(item.qty, 10);
+            if (Number.isInteger(productId) && Number.isInteger(quantity) && quantity > 0) {
+                quantities.set(productId, (quantities.get(productId) || 0) + quantity);
+            }
+        }
+        database.run('BEGIN TRANSACTION');
+        try {
+            database.run('DELETE FROM user_carts WHERE userId = ?', [userId]);
+            for (const [productId, quantity] of quantities) {
+                const product = ProductDB.getById(productId);
+                if (!product?.active || product.stock < 1) continue;
+                database.run('INSERT INTO user_carts (userId, productId, quantity) VALUES (?, ?, ?)',
+                    [userId, productId, Math.min(quantity, product.stock)]);
+            }
+            database.run('COMMIT');
+            saveDB();
+            return CartDB.getByUserId(userId);
+        } catch (error) {
+            database.run('ROLLBACK');
+            throw error;
+        }
+    },
+
+    merge: (userId, incomingItems) => {
+        const combined = new Map();
+        for (const item of [...CartDB.getByUserId(userId), ...(Array.isArray(incomingItems) ? incomingItems : [])]) {
+            const productId = Number.parseInt(item.productId, 10);
+            const quantity = Number.parseInt(item.qty, 10);
+            if (Number.isInteger(productId) && Number.isInteger(quantity) && quantity > 0) {
+                combined.set(productId, (combined.get(productId) || 0) + quantity);
+            }
+        }
+        return CartDB.replace(userId, [...combined].map(([productId, qty]) => ({ productId, qty })));
+    },
+
+    clear: (userId) => {
+        const database = ensureDB();
+        database.run('DELETE FROM user_carts WHERE userId = ?', [userId]);
+        saveDB();
+    }
+};
+
 const OrderDB = {
     create: (orderData) => {
         const database = ensureDB();
@@ -692,4 +824,49 @@ const OrderDB = {
     }
 };
 
-module.exports = { initDB, saveDB, UserDB, AdminDB, BookingDB, ProductDB, OrderDB };
+const SettingsDB = {
+    get: (key) => {
+        const database = ensureDB();
+        const stmt = database.prepare('SELECT value FROM app_settings WHERE key = ?');
+        stmt.bind([key]);
+        return stmt.step() ? stmt.getAsObject().value : null;
+    },
+    set: (key, value) => {
+        const database = ensureDB();
+        database.run(
+            `INSERT INTO app_settings (key, value, updatedAt) VALUES (?, ?, datetime('now'))
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value, updatedAt = datetime('now')`,
+            [key, String(value)]
+        );
+        saveDB();
+    }
+};
+
+const SessionDB = {
+    get: (sid) => {
+        const database = ensureDB();
+        const stmt = database.prepare('SELECT data FROM sessions WHERE sid = ? AND expiresAt > ?');
+        stmt.bind([sid, Date.now()]);
+        if (!stmt.step()) {
+            stmt.free();
+            return null;
+        }
+        const data = stmt.getAsObject().data;
+        stmt.free();
+        return JSON.parse(data);
+    },
+    set: (sid, data, expiresAt) => {
+        const database = ensureDB();
+        database.run(`INSERT INTO sessions (sid, data, expiresAt) VALUES (?, ?, ?)
+            ON CONFLICT(sid) DO UPDATE SET data = excluded.data, expiresAt = excluded.expiresAt`,
+        [sid, JSON.stringify(data), expiresAt]);
+        saveDB();
+    },
+    destroy: (sid) => {
+        const database = ensureDB();
+        database.run('DELETE FROM sessions WHERE sid = ?', [sid]);
+        saveDB();
+    }
+};
+
+module.exports = { initDB, saveDB, UserDB, AdminDB, BookingDB, ProductDB, CartDB, OrderDB, SettingsDB, SessionDB };
