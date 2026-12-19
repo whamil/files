@@ -314,6 +314,10 @@ function isShopifyListingThemeEnabled() {
     return SettingsDB?.get('shopifyListingThemeEnabled') === 'true';
 }
 
+function isCalendarEnabled() {
+    return SettingsDB?.get('calendarEnabled') === 'true';
+}
+
 class PersistentSessionStore extends session.Store {
     get(sid, callback) {
         try { callback(null, SessionDB.get(sid)); } catch (error) { callback(error); }
@@ -495,6 +499,7 @@ app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.get('/api/features', (req, res) => res.json({
     shoppingEnabled: isShoppingEnabled(),
     shopifyListingThemeEnabled: isShopifyListingThemeEnabled(),
+    calendarEnabled: isCalendarEnabled(),
     overlayAds: getOverlayAds()
 }));
 
@@ -945,15 +950,40 @@ app.post('/api/public/booking', rateLimit(10, 60 * 60 * 1000), async (req, res) 
     }
 });
 
+// Public confirmed bookings (read-only, for calendar view)
+app.get('/api/public/bookings', async (req, res) => {
+    try {
+        let bookings = await BookingDB.getAll();
+        if (!bookings) bookings = [];
+        const confirmed = bookings.filter(b => b.status === 'confirmed').map(b => ({
+            id: b.id,
+            name: b.name,
+            checkIn: b.checkIn,
+            checkOut: b.checkOut || '',
+            stayType: b.stayType
+        }));
+        res.json({ bookings: confirmed });
+    } catch (err) {
+        console.error('Error fetching public bookings:', err);
+        res.status(500).json({ error: err.message, bookings: [] });
+    }
+});
+
 // Admin bookings
 app.get('/api/admin/features', requireAdmin, (req, res) => {
-    res.json({ shoppingEnabled: isShoppingEnabled(), shopifyListingThemeEnabled: isShopifyListingThemeEnabled(), overlayAds: getOverlayAds() });
+    res.json({ shoppingEnabled: isShoppingEnabled(), shopifyListingThemeEnabled: isShopifyListingThemeEnabled(), calendarEnabled: isCalendarEnabled(), overlayAds: getOverlayAds() });
 });
 
 app.put('/api/admin/features/shopping', requireAdmin, (req, res) => {
     if (typeof req.body.enabled !== 'boolean') return res.status(400).json({ error: 'enabled must be a boolean' });
     SettingsDB.set('shoppingEnabled', req.body.enabled ? 'true' : 'false');
     res.json({ success: true, shoppingEnabled: req.body.enabled });
+});
+
+app.put('/api/admin/features/calendar', requireAdmin, (req, res) => {
+    if (typeof req.body.enabled !== 'boolean') return res.status(400).json({ error: 'enabled must be a boolean' });
+    SettingsDB.set('calendarEnabled', req.body.enabled ? 'true' : 'false');
+    res.json({ success: true, calendarEnabled: req.body.enabled });
 });
 
 app.put('/api/admin/features/shopify-listing-theme', requireAdmin, (req, res) => {

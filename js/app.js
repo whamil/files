@@ -295,6 +295,127 @@ const PartnerAd = {
     }
 };
 
+// ─── Public Calendar View ───────────────────────
+const PublicCalendar = {
+    currentMonth: new Date(),
+    confirmedDates: new Set(),
+
+    init() {
+        const btn = document.getElementById('viewCalendarBtn');
+        const section = document.getElementById('calendar');
+        const close = document.getElementById('calClose');
+        const prev = document.getElementById('calPrevMonth');
+        const next = document.getElementById('calNextMonth');
+
+        if (!btn || !section) return;
+
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            this.open();
+        });
+
+        if (close) close.addEventListener('click', () => this.close());
+
+        if (prev) prev.addEventListener('click', () => {
+            this.currentMonth.setMonth(this.currentMonth.getMonth() - 1);
+            this.render();
+        });
+
+        if (next) next.addEventListener('click', () => {
+            this.currentMonth.setMonth(this.currentMonth.getMonth() + 1);
+            this.render();
+        });
+    },
+
+    open() {
+        const section = document.getElementById('calendar');
+        if (!section) return;
+        section.style.display = '';
+        section.scrollIntoView({ behavior: 'smooth' });
+        this.loadConfirmed();
+        this.render();
+    },
+
+    close() {
+        const section = document.getElementById('calendar');
+        if (!section) return;
+        section.style.display = 'none';
+    },
+
+    async loadConfirmed() {
+        try {
+            const res = await fetch('/api/public/bookings', { headers: { Accept: 'application/json' } });
+            if (!res.ok) throw new Error('Unable to load bookings');
+            const data = await res.json();
+            const bookings = data.bookings || [];
+            this.confirmedDates = new Set();
+            bookings.forEach(b => {
+                if (b.checkIn) this.confirmedDates.add(b.checkIn);
+                if (b.checkOut) {
+                    // Mark each night of the stay
+                    const start = new Date(b.checkIn);
+                    const end = new Date(b.checkOut);
+                    let d = new Date(start);
+                    while (d < end) {
+                        this.confirmedDates.add(d.toISOString().split('T')[0]);
+                        d.setDate(d.getDate() + 1);
+                    }
+                }
+            });
+        } catch (err) {
+            console.error('Failed to load confirmed bookings:', err);
+        }
+    },
+
+    render() {
+        const section = document.getElementById('calendar');
+        const label = document.getElementById('calendarMonthLabel');
+        const days = document.getElementById('publicCalendarDays');
+        const empty = document.getElementById('publicCalendarEmpty');
+        if (!label || !days) return;
+
+        const year = this.currentMonth.getFullYear();
+        const month = this.currentMonth.getMonth();
+        label.textContent = this.currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+        const firstDay = new Date(year, month, 1);
+        const lastDay = new Date(year, month + 1, 0);
+        const startDay = firstDay.getDay();
+        const totalDays = lastDay.getDate();
+
+        const today = new Date();
+        let html = '';
+
+        const prevMonthDays = new Date(year, month, 0).getDate();
+        for (let i = startDay - 1; i >= 0; i--) {
+            html += `<div class="calendar-day calendar-day--other-month"><span class="calendar-day__num">${prevMonthDays - i}</span></div>`;
+        }
+
+        let hasConfirmed = false;
+        for (let day = 1; day <= totalDays; day++) {
+            const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const isConfirmed = this.confirmedDates.has(dateStr);
+            const isToday = today.getDate() === day && today.getMonth() === month && today.getFullYear() === year;
+            if (isConfirmed) hasConfirmed = true;
+
+            html += `
+                <div class="calendar-day ${isConfirmed ? 'calendar-day--confirmed' : ''} ${isToday ? 'calendar-day--today' : ''}" data-date="${dateStr}">
+                    <span class="calendar-day__num">${day}</span>
+                    ${isConfirmed ? '<span class="calendar-day__dot" aria-label="Confirmed booking"></span>' : ''}
+                </div>
+            `;
+        }
+
+        const remaining = 42 - (startDay + totalDays);
+        for (let i = 1; i <= remaining; i++) {
+            html += `<div class="calendar-day calendar-day--other-month"><span class="calendar-day__num">${i}</span></div>`;
+        }
+
+        days.innerHTML = html;
+        if (empty) empty.style.display = hasConfirmed ? 'none' : '';
+    }
+};
+
 // ─── Date Defaults ────────────────────────────
 const DateDefaults = {
     init() {
@@ -561,6 +682,7 @@ document.addEventListener('DOMContentLoaded', () => {
     DateDefaults.init();
     GuestCounter.init();
     PriceCalc.init();
+    PublicCalendar.init();
 
     fetch('/api/features', { headers: { Accept: 'application/json' } })
         .then(response => response.ok ? response.json() : Promise.reject(new Error('Feature settings unavailable')))
@@ -570,6 +692,11 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             document.body.classList.toggle('shopify-listing-theme', features.shopifyListingThemeEnabled === true);
             PartnerAd.show(features.overlayAds);
+
+            const viewCalendarBtn = document.getElementById('viewCalendarBtn');
+            if (viewCalendarBtn) {
+                viewCalendarBtn.hidden = features.calendarEnabled === false;
+            }
         })
         .catch(() => {});
     

@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('googleSheetsDisconnectBtn')?.addEventListener('click', disconnectGoogleSheets);
     document.getElementById('settingShoppingEnabled')?.addEventListener('change', updateShoppingFeature);
     document.getElementById('settingShopifyListingThemeEnabled')?.addEventListener('change', updateShopifyListingTheme);
+    document.getElementById('settingCalendarEnabled')?.addEventListener('change', updateCalendarFeature);
     document.getElementById('overlayAdForm')?.addEventListener('submit', saveOverlayAd);
     document.getElementById('clearCacheBtn')?.addEventListener('click', clearCacheData);
     document.getElementById('newBookingBtn')?.addEventListener('click', openNewBookingModal);
@@ -115,6 +116,7 @@ function navigateTo(page, { load = true } = {}) {
             loadGoogleSheetsStatus();
             loadShoppingFeature();
             loadOverlayAd();
+            loadCalendarFeature();
             break;
     }
 }
@@ -654,6 +656,46 @@ async function updateShoppingFeature(event) {
         showToast(`Shopping ${enabled ? 'enabled' : 'disabled'}`, 'success');
     } catch (error) {
         renderShoppingFeature(!enabled);
+        showToast(error.message, 'error');
+    } finally {
+        toggle.disabled = false;
+    }
+}
+
+function renderCalendarFeature(enabled) {
+    const toggle = document.getElementById('settingCalendarEnabled');
+    const status = document.getElementById('calendarFeatureStatus');
+    if (toggle) toggle.checked = enabled;
+    if (status) {
+        status.textContent = enabled ? 'Calendar view is enabled' : 'Calendar view is disabled';
+        status.classList.toggle('is-connected', enabled);
+    }
+}
+
+async function loadCalendarFeature() {
+    try {
+        const response = await fetch('/api/admin/features');
+        if (!response.ok) throw new Error(await getApiError(response, 'Failed to load calendar setting'));
+        const features = await response.json();
+        renderCalendarFeature(features.calendarEnabled === true);
+    } catch (error) {
+        showToast(error.message, 'error');
+    }
+}
+
+async function updateCalendarFeature(event) {
+    const toggle = event.currentTarget;
+    const enabled = toggle.checked;
+    toggle.disabled = true;
+    try {
+        const response = await fetch('/api/admin/features/calendar', {
+            method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled })
+        });
+        if (!response.ok) throw new Error(await getApiError(response, 'Failed to update calendar setting'));
+        renderCalendarFeature(enabled);
+        showToast(`Calendar view ${enabled ? 'enabled' : 'disabled'}`, 'success');
+    } catch (error) {
+        renderCalendarFeature(!enabled);
         showToast(error.message, 'error');
     } finally {
         toggle.disabled = false;

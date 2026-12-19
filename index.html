@@ -41,6 +41,7 @@
       <button class="header-nav-btn" id="headerBookBtn">Book</button>
       <a href="#amenities" class="header-nav-btn">Amenities</a>
       <a href="#location" class="header-nav-btn">Location</a>
+      <a href="#calendar" class="header-nav-btn" id="viewCalendarBtn" data-calendar-feature hidden>View Calendar</a>
       <a href="/user/login" class="header-nav-btn header-nav-btn--auth" id="authBtn">Login</a>
     </nav>
 
@@ -605,6 +606,51 @@
               Call Us
             </a>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Calendar View -->
+    <section class="section section--alt" id="calendar" aria-labelledby="calendarTitle" style="display:none;">
+      <div class="section__header">
+        <div class="section__eyebrow" aria-hidden="true">Availability</div>
+        <h2 class="section__title" id="calendarTitle">Camp Calendar</h2>
+        <p class="section__desc">Confirmed booking dates are highlighted below.</p>
+      </div>
+
+      <div class="calendar-control">
+        <button class="btn btn-ghost btn-sm" id="calPrevMonth">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+        <span class="calendar-month-label" id="calendarMonthLabel">April 2026</span>
+        <button class="btn btn-ghost btn-sm" id="calNextMonth">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </button>
+        <button class="btn btn-ghost btn-sm" id="calClose" aria-label="Close calendar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="calendar-wrap">
+        <div class="calendar-grid">
+          <div class="calendar-weekdays">
+            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+          </div>
+          <div class="calendar-days" id="publicCalendarDays"></div>
+        </div>
+        <div class="calendar-legend">
+          <span class="legend-dot legend-dot--confirmed" aria-hidden="true"></span>
+          <span class="legend-label">Confirmed booking</span>
+        </div>
+        <div id="publicCalendarEmpty" class="calendar-empty" style="display:none;">
+          <p>No confirmed bookings for this month.</p>
         </div>
       </div>
     </section>

@@ -3885,3 +3885,135 @@ body.shopify-listing-theme .product-card__add { border-radius: 0; text-transform
 #bookingSubmitNote[hidden] {
     display: none !important;
 }
+
+/* ─── Public Calendar View ─────────────────────── */
+.calendar-control {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gap-sm);
+    margin-bottom: var(--gap-md);
+    flex-wrap: wrap;
+}
+
+.calendar-month-label {
+    font-weight: 700;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.calendar-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-md);
+}
+
+.calendar-grid {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-sm);
+    background: var(--mist);
+    border-radius: var(--r-lg);
+    padding: var(--gap-md);
+}
+
+.calendar-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-transform: uppercase;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--stone);
+    padding-bottom: var(--gap-xs);
+    border-bottom: 1px solid var(--stone);
+    opacity: 0.6;
+}
+
+.calendar-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+}
+
+.calendar-day {
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--r-md);
+    font-size: 0.85rem;
+    position: relative;
+    background: #fff;
+    border: 1px solid transparent;
+    transition: background 0.15s, border-color 0.15s;
+    cursor: default;
+}
+
+.calendar-day--other-month {
+    color: var(--stone);
+    opacity: 0.35;
+}
+
+.calendar-day--today {
+    border-color: var(--forest);
+    font-weight: 700;
+}
+
+.calendar-day--confirmed {
+    background: rgba(45, 106, 68, 0.12);
+    border-color: var(--forest);
+    color: var(--forest);
+    font-weight: 700;
+}
+
+.calendar-day__num {
+    position: relative;
+    z-index: 1;
+}
+
+.calendar-day__dot {
+    position: absolute;
+    bottom: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--forest);
+    opacity: 0.85;
+}
+
+.calendar-legend {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-xs);
+    font-size: 0.82rem;
+    color: var(--stone);
+}
+
+.legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--forest);
+    display: inline-block;
+}
+
+.legend-dot--confirmed {
+    background: var(--forest);
+}
+
+.legend-label {
+    font-size: 0.82rem;
+}
+
+.calendar-empty {
+    text-align: center;
+    padding: var(--gap-lg);
+    color: var(--stone);
+    font-size: 0.9rem;
+}

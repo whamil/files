@@ -603,6 +603,21 @@
           </div>
 
           <div class="settings-card">
+            <h3 class="settings-card__title">Public Calendar View</h3>
+            <div class="settings-form">
+              <div class="form-group">
+                <label class="form-toggle">
+                  <input type="checkbox" id="settingCalendarEnabled">
+                  <span class="form-toggle__slider"></span>
+                  <span class="form-toggle__label">Enable View Calendar on public site</span>
+                </label>
+              </div>
+              <p class="settings-help">When enabled, visitors can open a calendar view from the main menu showing dates with confirmed bookings.</p>
+              <div class="settings-sync-status" id="calendarFeatureStatus" aria-live="polite">Calendar view is disabled</div>
+            </div>
+          </div>
+
+          <div class="settings-card">
             <h3 class="settings-card__title">Partner Overlay Ads</h3>
             <form class="settings-form" id="overlayAdForm">
               <div class="form-group">
