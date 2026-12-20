@@ -494,7 +494,7 @@ const AdminDB = {
     verifyResetToken: (rawToken) => {
         const database = ensureDB();
         const token = crypto.createHash('sha256').update(rawToken).digest('hex');
-        const stmt = database.prepare('SELECT * FROM admin_reset_tokens WHERE token = ? AND expiresAt > datetime("now")');
+        const stmt = database.prepare('SELECT * FROM admin_reset_tokens WHERE token = ? AND julianday(expiresAt) > julianday("now")');
         stmt.bind([token]);
         if (!stmt.step()) return null;
         const result = stmt.getAsObject();

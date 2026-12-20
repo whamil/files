@@ -2,6 +2,8 @@ require('dotenv').config({ quiet: true });
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
+const http = require('http');
+const https = require('https');
 const passport = require('passport');
 const LocalStrategy = require('passport-local').Strategy;
 const session = require('express-session');
@@ -1212,15 +1214,15 @@ app.post('/api/admin/bookings/:id/send-email', requireAdmin, async (req, res) =>
             </tr>
             <tr>
                 <td style="padding: 8px 0; color: #666; font-weight: 500;">Guest Name</td>
-                <td style="padding: 8px 0; text-align: right;">${booking.name}</td>
+                <td style="padding: 8px 0; text-align: right;">${escapeHtml(booking.name)}</td>
             </tr>
             <tr>
                 <td style="padding: 8px 0; color: #666; font-weight: 500;">Email</td>
-                <td style="padding: 8px 0; text-align: right;">${booking.email}</td>
+                <td style="padding: 8px 0; text-align: right;">${escapeHtml(booking.email)}</td>
             </tr>
             <tr>
                 <td style="padding: 8px 0; color: #666; font-weight: 500;">Phone</td>
-                <td style="padding: 8px 0; text-align: right;">${booking.phone || '-'}</td>
+                <td style="padding: 8px 0; text-align: right;">${escapeHtml(booking.phone || '-')}</td>
             </tr>
             <tr>
                 <td style="padding: 8px 0; color: #666; font-weight: 500;">Stay Type</td>
@@ -1253,7 +1255,7 @@ app.post('/api/admin/bookings/:id/send-email', requireAdmin, async (req, res) =>
         ${booking.notes ? `
         <div style="background: #f8f9fa; padding: 16px; border-radius: 8px; margin-bottom: 24px;">
             <strong style="color: #666;">Notes:</strong>
-            <p style="margin: 8px 0 0 0;">${booking.notes}</p>
+            <p style="margin: 8px 0 0 0;">${escapeHtml(booking.notes)}</p>
         </div>
         ` : ''}
 
@@ -1548,7 +1550,7 @@ app.post('/api/admin/orders/:id/send-email', requireAdmin, async (req, res) => {
             </tr>
             <tr>
                 <td style="padding: 8px 0; color: #666; font-weight: 500;">Customer</td>
-                <td style="padding: 8px 0; text-align: right;">${order.firstName || ''} ${order.lastName || ''}</td>
+                <td style="padding: 8px 0; text-align: right;">${escapeHtml(`${order.firstName || ''} ${order.lastName || ''}`.trim())}</td>
             </tr>
             <tr>
                 <td style="padding: 8px 0; color: #666; font-weight: 500;">Email</td>
@@ -1868,23 +1870,68 @@ async function startServer() {
     }
     await initApp();
 
-    const server = await new Promise((resolve, reject) => {
-        const candidate = app.listen(PORT);
-        candidate.once('listening', () => resolve(candidate));
-        candidate.once('error', reject);
+    const useHttps = process.env.SELF_HOSTED_HTTPS === 'true';
+    let server;
+
+    if (useHttps) {
+        const certPath = process.env.SSL_CERT_PATH;
+        const keyPath = process.env.SSL_KEY_PATH;
+        if (!certPath || !keyPath) {
+            throw new Error('SSL_CERT_PATH and SSL_KEY_PATH are required when SELF_HOSTED_HTTPS=true');
+        }
+        if (!fs.existsSync(certPath)) throw new Error(`SSL certificate not found: ${certPath}`);
+        if (!fs.existsSync(keyPath)) throw new Error(`SSL private key not found: ${keyPath}`);
+        const httpsOptions = {
+            cert: fs.readFileSync(certPath),
+            key: fs.readFileSync(keyPath),
+            ...(process.env.SSL_CA_PATH && fs.existsSync(process.env.SSL_CA_PATH)
+                ? { ca: fs.readFileSync(process.env.SSL_CA_PATH) }
+                : {})
+        };
+        server = https.createServer(httpsOptions, app);
+    } else {
+        server = http.createServer(app);
+    }
+
+    server.keepAliveTimeout = Number(process.env.SERVER_KEEP_ALIVE_TIMEOUT || 60000);
+    server.headersTimeout = Number(process.env.SERVER_HEADERS_TIMEOUT || 65000);
+    server.timeout = 0;
+
+    await new Promise((resolve, reject) => {
+        server.once('listening', () => resolve(server));
+        server.once('error', reject);
+        server.listen(PORT);
     });
+
+    const scheme = useHttps ? 'https' : 'http';
     console.log(`
  🏕️  CampDalisan PWA Server running
- 📍 http://localhost:${PORT}
- 🔧 Admin: http://localhost:${PORT}/admin
- 👤 User: http://localhost:${PORT}/user/register
+ 📍 ${scheme}://localhost:${PORT}
+ 🔧 Admin: ${scheme}://localhost:${PORT}/admin
+ 👤 User: ${scheme}://localhost:${PORT}/user/register
  🚀 Press Ctrl+C to stop
   `);
     return server;
 }
 
+let serverInstance = null;
+
+function shutdown(signal) {
+    return async () => {
+        console.log(`\nReceived ${signal}. Shutting down gracefully...`);
+        try {
+            if (serverInstance) await new Promise(resolve => serverInstance.close(resolve));
+        } catch (err) {
+            console.error('Error during shutdown:', err.message);
+        }
+        process.exit(0);
+    };
+}
+
 if (require.main === module) {
-    startServer().catch(err => {
+    startServer().then(server => {
+        serverInstance = server;
+    }).catch(err => {
         if (err.code === 'EADDRINUSE') {
             console.error(`Cannot start CampDalisan: port ${PORT} is already in use. Stop the other server or set a different PORT in .env.`);
         } else {
@@ -1892,6 +1939,10 @@ if (require.main === module) {
         }
         process.exitCode = 1;
     });
+
+    for (const signal of ['SIGTERM', 'SIGINT']) {
+        process.on(signal, shutdown(signal));
+    }
 }
 
 module.exports = { app, initApp, startServer };
